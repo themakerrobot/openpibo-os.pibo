@@ -275,7 +275,7 @@ const getVisions = (socket) => {
     camera: "camera", grayscale: "circle-half-stroke", canny: "draw-polygon", cartoon: "palette", sketch_rgb: "pencil",
     detail: "magnifying-glass-plus", edgePreservingFilter: "water", qr: "qrcode", face: "face-smile",
     face_landmark: "location-crosshairs", object: "box", hand: "hand", pose: "person-walking",
-    marker: "thumbtack", face_id: "id-badge"
+    marker: "chess-board", face_id: "id-badge"
   };
   const vTiles = document.getElementById("v_tiles");
   const showVisionFunc = (v) => {
