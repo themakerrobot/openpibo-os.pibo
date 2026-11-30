@@ -493,6 +493,7 @@ git push origin YYMMDDv1-gl
   태그를 콕 집어 받아야 한다: `git fetch --depth=1 origin tag <태그>`
 - 서비스가 작업본을 직접 실행한다. 기기를 `git checkout main` 상태로 두지 말 것
 - **기기 파이썬은 가상환경 `sudo /home/pi/.pyenv/bin/python3`**(사용자, 261027). 시스템 `python3` 에는 onnxruntime 등 패키지가 없다 — 기기에서 돌릴 명령은 늘 이걸로 줄 것(PiBrain 도 같은 경로)
+- **기기 업데이트 명령에는 늘 `kids/make_voice.py` 를 넣는다(261130, 사용자).** 서비스를 켠 뒤·백업을 지우기 전에 `sudo nice -n 10 /home/pi/.pyenv/bin/python3 /home/pi/openpibo-os/kids/make_voice.py --device pibo` — 체험 앱 말이 바뀌었으면 새 말만 만들고(있는 파일은 건너뜀), 없으면 몇 초 만에 끝난다. 목소리 모델(약 330MB)을 올리므로 다른 앱은 켜지 말 것
 - **기기 적용 명령은 기기마다 따로, 처음부터 끝까지 한 덩어리로 준다(261124, 사용자).** 파이보·PiBrain 을 한 블록에 섞거나 '위와 같이' 로 줄이지 말 것 — 기기마다 그대로 붙여 넣어 돌릴 수 있게. **태그 명령은 반대로 두 리포를 한 블록에 한 번에** 준다(261124, 사용자)
 
 재클론이 가장 확실하다 (shallow fetch 꼬임 없음).
@@ -533,6 +534,7 @@ echo piBo_YYMMDDv1-gl > /home/pi/.OS_VERSION
 sudo systemctl start ide.service booting.service
 sleep 3
 systemctl is-active ide.service booting.service
+sudo nice -n 10 /home/pi/.pyenv/bin/python3 /home/pi/openpibo-os/kids/make_voice.py --device pibo   # 체험 앱 로봇 말 — 새 말만 만든다(있는 건 건너뜀, 261130)
 
 # 4) 정상 확인 후 백업 삭제
 sudo rm -rf /home/pi/.openpibo-os.old
@@ -557,6 +559,7 @@ mv /home/pi/.openpibo-os.new /home/pi/.openpibo-os.pibo
 sudo chown -R pi:pi /home/pi/.openpibo-os.pibo
 sudo systemctl start ide.service booting.service; sleep 3
 systemctl is-active ide.service booting.service               # 둘 다 active 를 본 뒤에
+sudo nice -n 10 /home/pi/.pyenv/bin/python3 /home/pi/openpibo-os/kids/make_voice.py --device pibo   # 체험 앱 로봇 말 — 새 말만 만든다(있는 건 건너뜀, 261130)
 sudo rm -rf /home/pi/.openpibo-os.old
 ```
 브라우저는 Ctrl+Shift+R.
