@@ -1094,9 +1094,24 @@ const getMotions = (socket) => {
    'left', 'left_half', 'right', 'right_half', 'forward1', 'backward1', 'step1', 'cheer1', 'cheer2', 'wave1', 'think1', 'wake_up3', 'yes_h', 'no_h', 'head_h', 'spin_h', 'clapping1', 'handshaking', 'greeting', 'hand1', 'foot1', 'speak1', 'speak2', 'welcome', 'dance1', 'dance2', 'dance3', 'dance4', 'dance5'
   ];
 
-  $('#motion_samples').html(sample_motions.map((e)=>{
-    return `<a id="motion_${e}_bt" style="color:#df7e3d;cursor:pointer">${e}</a>`
-  }).join(', '));
+  // 예제 이름은 지금 언어로(261130). 누르면 보내는 값은 동작 이름(data-motion) 그대로
+  const SAMPLE_NAMES = {
+    left: ['왼쪽으로 돌기', 'Turn left'], left_half: ['왼쪽으로 조금', 'Turn left a bit'],
+    right: ['오른쪽으로 돌기', 'Turn right'], right_half: ['오른쪽으로 조금', 'Turn right a bit'],
+    forward1: ['앞으로', 'Forward'], backward1: ['뒤로', 'Back'], step1: ['제자리 걸음', 'Step in place'],
+    cheer1: ['만세 1', 'Hooray 1'], cheer2: ['만세 2', 'Hooray 2'], wave1: ['물결', 'Wave'],
+    think1: ['음…', 'Think'], wake_up3: ['기지개', 'Wake up'], yes_h: ['끄덕', 'Nod'], no_h: ['도리도리', 'Shake head'],
+    head_h: ['고개 돌리기', 'Turn head'], spin_h: ['빙글', 'Spin'], clapping1: ['박수', 'Clap'],
+    handshaking: ['악수', 'Handshake'], greeting: ['인사', 'Hello'], hand1: ['손 동작', 'Hands'], foot1: ['발 동작', 'Feet'],
+    speak1: ['말하기 1', 'Talk 1'], speak2: ['말하기 2', 'Talk 2'], welcome: ['환영', 'Welcome'],
+    dance1: ['춤 1', 'Dance 1'], dance2: ['춤 2', 'Dance 2'], dance3: ['춤 3', 'Dance 3'], dance4: ['춤 4', 'Dance 4'], dance5: ['춤 5', 'Dance 5']
+  };
+  const sampleName = (e) => { const n = SAMPLE_NAMES[e]; return n ? n[lang === 'en' ? 1 : 0] : e; };
+  const drawSamples = () => {
+    $('#motion_samples').html(sample_motions.map((e) =>
+      `<a id="motion_${e}_bt" data-motion="${e}" title="${e}" style="color:#df7e3d;cursor:pointer">${sampleName(e)}</a>`).join(', '));
+  };
+  drawSamples();
 
   // v2: 예제 알약은 [예제 동작 N개 ▾] 를 누르면 저장 칸 위로 뜬다. 바깥을 누르거나 하나 고르면 닫힌다
   const samplesBox = document.querySelector(".motion-samples");
@@ -1105,19 +1120,14 @@ const getMotions = (socket) => {
     if (open) samplesBox.setAttribute("data-open", ""); else samplesBox.removeAttribute("data-open");
     samplesToggle.setAttribute("aria-expanded", open ? "true" : "false");
   };
-  window.updateSamplesToggle = () => { $("#motion_samples_toggle_txt").text(t("samples_toggle", sample_motions.length)); };
+  window.updateSamplesToggle = () => { $("#motion_samples_toggle_txt").text(t("samples_toggle", sample_motions.length)); drawSamples(); };
   setSamplesOpen(false);
   window.updateSamplesToggle();
   samplesToggle.addEventListener("click", () => setSamplesOpen(!samplesBox.hasAttribute("data-open")));
   document.addEventListener("click", (e) => { if (!samplesBox.contains(e.target)) setSamplesOpen(false); });
   $("#motion_samples").on("click", "a", () => setSamplesOpen(false));
 
-  for (idx in sample_motions) {
-    $(`#motion_${sample_motions[idx]}_bt`).on("click", function () {
-      let i = sample_motions.indexOf($(this).text());
-      socket.emit("load_motion", sample_motions[i]);
-    });
-  }
+  $("#motion_samples").on("click", "a[data-motion]", function () { socket.emit("load_motion", this.dataset.motion); });
 
   // 모션 삭제
   $("#delete_motion_bt").on("click", async function () {

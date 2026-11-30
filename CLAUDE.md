@@ -122,7 +122,7 @@ git tag -d <태그> ...           # 로컬 삭제
   (`ide/run_ide.py` 의 `handle_restore` — 사용자 폴더 다섯 개를 `reset_user_dir` 로 비우고 없으면 만든 뒤 복사, 261120 · 체험 앱 기록·임시 파일은 `reset_extra`, 261126). 리포만 고쳐서는 기존 기기에 반영되지 않는다 — 수동 복사하거나
   이미지를 다시 만들 것
 - **말하기 블록은 `speech_tts_play`(말하기)·`speech_tts`(파일로 저장) 둘이다(261102, 사용자).** 예전 `speech_otts*`(온디바이스)·`speech_etts*`(espeak) 네 개를 합쳤다.
-  목소리 선택지 = 남성 1~5·여성 1~5(`SpeechOnDevice`, `lang="na"` 자동 판별) + 기계 목소리 `espeak`(`Speech.tts`, 영어 글자만 제대로 읽는다). 생성기가 목소리로 갈라 부른다.
+  목소리 선택지 = 남성 1~5·여성 1~5(`SpeechOnDevice`, `lang="na"` 자동 판별) + 기계 목소리 `espeak`(`Speech.tts`). 생성기가 목소리로 갈라 부른다.
   이름은 260914v6 에 지운 서버 TTS 블록과 같지만 **새 블록이다**(서버 목소리 main/boy… 는 없다 — 예전 서버 TTS 프로그램은 드롭다운 값이 안 맞아 첫 목소리로 열린다).
   예전 네 블록으로 저장한 프로그램은 `customblock_callback.js` 끝 `renameTts` 가 불러올 때 새 이름으로 바꾼다(espeak 블록은 `voice:'espeak'` 를 넣는다).
   gtts(`speech_gtts*`)·번역(`speech_translate`)은 260914v6 에서 제거됐다
@@ -435,7 +435,7 @@ SSID 가 비면 실패 안내를 돌려준다(전엔 정의 안 된 `ex` 로 500
 git checkout main && git pull
 # 작업...
 chmod +x <실행파일>          # git add 전에! (아래 '자주 나는 실수' 참고)
-bash docs/build.sh [http://<IDE 주소>/]   # 태그 전에 도움말 다시 빌드 (아래 '도움말(docs)')
+bash docs/build.sh [http://<IDE 주소>/ide]   # 태그 전에 도움말 다시 빌드 (아래 '도움말(docs)')
 git add -A && git commit -m "..."
 git push origin main
 git tag -a YYMMDDv1 -m "KR release YYMMDDv1"
@@ -1172,11 +1172,11 @@ easydetect-lab 지시서(`docs/pibo-integration.md`, 473dbe3) 그대로다. **�
 edge-lab 의 블록 수준을 본떠 IDE 에 **2단계**(사용자: 3단계 대신 2단계)를 넣었다. **편집기 줄의 [파이썬 코드] 왼쪽** [쉬움 | 전체](블록 모드에서만 보인다 — 처음엔 [더보기] 안에 넣었다가 찾기 어려워 밖으로 뺐다, 사용자), 처음엔 **전체**(지금과 같음). 760px 이하는 아이콘만
 - 코드는 `ide/static/v2/levels.js` 한 파일(**파이보·PiBrain 같은 파일**, 제품은 `<html data-product>`). `customblock.js`(수정 금지)·`customblock_toolbox.js`(영문판 델타)는 건드리지 않는다 —
   `Blockly.WorkspaceSvg.prototype.updateToolbox` 를 감싸 `toolbox_dict[lang]` 이 오면 쉬움 툴박스로 바꿔 낀다. 그래서 델타 16개는 그대로
-- 쉬움 툴박스: 블록 찾기 · 시작·반복(클릭했을 때·**계속 반복**·N번 반복·기다리기) · 만약(만약·만약~아니면·비교·그리고/또는·아니다) · 동작(파이보) · 불빛 · 말·소리 · 화면 · 센서 · AI 눈 · 점수.
+- 쉬움 툴박스: 블록 찾기 · 시작·반복(클릭했을 때·**계속 반복**·N번 반복·기다리기) · 만약(만약·만약~아니면·비교·그리고/또는·아니다) · 동작(파이보) · 불빛 · 말·소리 · 화면 · 센서 · 카메라 · AI 눈(점수는 261130 에 뺐다).
   기존 블록은 전체 툴박스 항목(그림자·기본값)을 그대로 가져온다
 - 새 블록 `ez_*` 16개 — 카메라·변수·이미지를 블록 안에 숨기고 고르기만 한다: `ez_forever`(while True) · `ez_motion`(로봇 놀이와 같은 동작 16개) · `ez_sound`·`ez_note`(`kids/sounds/*.wav`) ·
   `ez_picture`(`ide/static/ez/<그림>_<가로>x<세로>.png` — `kids/screen.py` 로 미리 그림, 128x64·240x320 두 벌) · `ez_text` · `ez_clear` · `ez_touch`·`ez_pir`(파이보, PIR 은 `send_cmd(30,'on')` 을 한 번) · `ez_button`(PiBrain) ·
-  `ez_seen`(얼굴·손·사람) · `ez_gesture`(손동작 7가지) · `ez_emotion`(표정 5가지, 도움 함수 `ez_emotion()`) · `ez_score_add`·`ez_score_reset`·`ez_score`(`ez_score = {'value': 0}` — 함수 안에서도 global 없이 쓰게)
+  `ez_seen`(얼굴·손·사람) · `ez_gesture`(손동작 7가지) · `ez_emotion`(표정 5가지, 도움 함수 `ez_emotion()`) · `ez_score_add`·`ez_score_reset`·`ez_score`(`ez_score = {'value': 0}` — 함수 안에서도 global 없이 쓰게. 261130 에 툴박스에서 뺐다 — 예전 프로그램용으로만 남음)
 - **더한 쉬움 블록(261116, 사용자)**: 동작에 '멈추기 (처음 자세)'(`stop`) · `ez_mymotion`(도구에서 저장한 `mymotion.json` 이름, 파이보) · `ez_music`(기본 음악 `openpibo-files/audio/music` + **내 음악** `code/`·`myaudio/` 의 mp3·wav, 틀어 두고 다음 블록으로) · `ez_music_stop` · 음 도~높은 도 8개(`kids/sounds/la·si·do2.wav` 추가 — `make_sounds.py`) · [카메라] 분류 `ez_photo`(그대로/얼굴 표시/사물 표시 × 모니터 화면/로봇 화면, 계속 반복 안이면 동영상처럼) · `ez_picture` 에 '모니터 화면' 선택(예전 프로그램은 로봇 화면으로 열림).
   음악·내 동작 목록은 IDE `GET /ez_lists`(`run_ide.py`, 두 리포 같은 코드)에서 받는다. 저장한 값이 지금 목록에 없어도(파일을 지움) 그 값 그대로 열린다(`ez_dyn` 확장). 확인(컨테이너): 파이보 12/12 · PiBrain 11/11 + 기존 17/17. **실기기 확인 필요** — 음악 폴더 내용, `oled.imshow` 로 사진이 OLED 에 보이는 모양
 - 만드는 파이썬은 기존 블록과 **같은 definitions_ 열쇠·객체 이름**(camera·_face·detect·oled·device·motion·audio)을 쓴다 — 쉬움·전체 블록을 섞어도 한 번씩만 만든다. 센서·AI 블록은 그 순간 한 번 본다(계속 반복 안에서 쓰는 전제)
@@ -1573,6 +1573,23 @@ v1 전용 CSS(`index.css` `fontello.css` `cobalt.css` `duotone-light.css`), [새
 
 바뀐 버튼 이름(261028): [등록하기]→[저장], [원래자세]→[처음 자세], 도구 [음성] [실행하기]→[말하기], [삭제하기]→[지우기], 대화 [멈추기]→[정지], [인터넷 설정]→[WiFi 설정], 더보기 [초기화]→[공장 초기화]·[전원]→[전원 끄기].
 도움말 사용법 페이지(`notes/piboMaker.md` 한·영)와 화면 캡처·블록 가이드 그림도 새 화면으로 다시 만들었다(261027v3, 컨테이너에서 가짜 소켓으로 상태를 넣어 찍음 — 카메라 그림·인식 상자는 예전 캡처에서 오려 낸 것)
+
+## 현장 의견 반영 (261130, 사용자) — 대문 A안 · 블록 글자 · 도구 · 키우기
+
+두 제품 같은 코드(같은 파일은 같이 고칠 것). 컨테이너 미리보기로만 봤다 — **실기기 확인 필요**(키우기 혼잣말 동작·쓰다듬기 터치, piBrain LCD 좌표).
+- **대문 A안**: 학습지 장식(철 구멍·여백선·형광펜·기운 도장·메모지 테이프·머리 캐릭터·'오늘의 활동지')을 걷고 제목 '무엇을 해 볼까요?'(`home_hello`), 폭 1680px·옆 여백 20px. 캐릭터는 카드 그림에만. 개발자 스타일은 제목 `○○ 개발 환경` 그대로
+- **쉬움 블록**: [점수] 분류를 툴박스에서 뺐다(`ez_score*` 정의·생성기는 예전 프로그램이 열리게 남김). 화면 블록은 '보여주기'(`EZ_PICTURE`·`EZ_TEXT`·`EZ_PHOTO`), 블록의 '로봇 화면' → **'기기 화면'**(쉬움 블록·`VISION_IMSHOW_TO_OLED`, en 'device screen'). 앱 화면 문구(설정의 '로봇 화면 처음으로' 등)는 그대로
+- **기계 목소리(espeak)** 의 '영어 글자만' 안내를 뺐다(한글도 읽는다 — 사용자). 도구 두 곳·블록 툴팁·도움말
+- **카메라 이름**: 도구·AI 가르치기의 '보드 카메라' → '파이보 카메라' / '파이브레인 카메라'(`cam_board`, en 'piBo camera'·'piBrain camera'). 라이브러리 docstring 의 '보드 카메라'는 그대로
+- **실행 칩**: '실행 준비 중…' 만 보이고 '(켜져 있던 앱을 끄는 중)' 은 title(`run_preparing_tip`) — 실행 화면 폭에서 잘렸다
+- **도구 [동작] 예제 동작 이름**은 지금 언어로(`SAMPLE_NAMES`, 보내는 값은 `data-motion`)
+- **piBrain 도구**: [여기에 보기] → **[모니터 화면에 보기]**(`capture_btn`). [화면] 탭에서만 그림 속 화면 둘레에 X(0·60·120·180·240)·Y(0·80·160·240·320) 눈금, 마우스를 올리면 십자선 + `X 120 · Y 80`, 누르면 [X 위치]·[Y 위치] 칸에 넣는다(`#dev-axis`)
+- **AI 가르치기 [점 표시]**(`#marks_toggle`, 손·얼굴·포즈일 때만): 처음엔 켬, 브라우저에 기억(`pibo_cls_marks`). 그림만 — 학습·추론과 상관없음
+- **대화 [해 볼 말]**(`#try_box`): 모델을 고른 뒤 늘 보인다. 1180px 이상은 대화 칸 오른쪽 옆 세로 판(`main.chat.has-side`), 그보다 좁으면 입력 위 한 줄. 도구 예시엔 도구 아이콘
+- **키우기**: ① 혼잣말 — 아무것도 안 하고 40초(`IDLE_GAP`)면 '뭐 하고 놀까?'·'나 쓰다듬어 줄래?'(`idle_play`·`idle_pat`), 배고픔·졸림·심심함은 1분에 한 번(예전 그대로). 파이보는 **말하면서 동작**(`TALK_MOTION` — hey1·boring1·sad3·happy2·yes_h, 다리·발 안 쓰는 것, 끝나면 처음 자세), 태블릿은 말풍선 + 흔들기(`/api/pet` 의 `say`). 자는 동안은 안 한다
+  ② 쓰다듬기 — 친구 그림을 누른 채 문지르면(손가락·마우스) 하트가 뜨고 '헤헤, 좋아!'. 누르기·파이보 머리 터치는 예전 그대로. 그림 아래 '손으로 문질러 쓰다듬어 줘'. 새 로봇 말은 `kids/make_voice.py` 로 다시 만들 것(안 하면 처음 한 번 늦다)
+- **로봇 놀이 [소리]**(상단바, `#vol_bt` → 막대): 0~100, 놓으면 저장하고 그 크기로 '딩'. `POST /api/volume` → `settings.json` 의 `volume`(카드 코딩 [설정] 음량과 같은 값)
+- '내 재주' 이름은 그대로 두기로 했다(사용자)
 
 ## 첫 화면(대문) · 학습지 층 (261123, 사용자 — 저연령층용, ai-lab 과 같은 '학습지' 컨셉으로 모든 화면 · 상단바도)
 

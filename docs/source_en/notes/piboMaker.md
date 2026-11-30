@@ -3,7 +3,7 @@
 piBo Maker is the piBo development environment you open in a web browser. When your tablet or laptop is on the same WiFi
 as piBo, type **piBo's IP address** (shown on piBo's screen) into the address bar. There is nothing to install.
 
-The address opens the **home screen** (a worksheet page). Tap a big picture button to enter an app, and use [Home] (house button) in an app's top bar to come back.
+The address opens the **home screen**. Tap a big picture button to enter an app, and use [Home] (house button) in an app's top bar to come back.
 Row 1 **Make** (Coding · Tools · Teach AI · Chat), row 2 **Play & learn** (Card coding · Robot Play), row 3 **Settings and help** (Settings · Help).
 The app that is running now gets a red 'Running' stamp and the one you used last gets a yellow tag; on the right are the robot status and [Continue] (recent files, AI you taught).
 [Settings] has screen brightness, **screen style** (Worksheet · Developer — Developer is a gray-and-blue developer-tool look, applied to every device using this robot), WiFi settings (pick and join a WiFi right there), reset robot screen, H/W check, **robot info** (version, install date, storage and model versions — [Copy] it when you contact support), factory reset (deletes your files, models, motions and Card coding/Robot play records and sets the WiFi back to the default), power off and the source code and license. The bottom of the home screen shows the product, version, Help and license.
@@ -40,7 +40,7 @@ Everything runs **inside piBo** (voices, speech recognition, chat and the classi
 - **Run panel on the right**: **[Run] [Stop]** with the run status, screen output (pictures sent with the `Show image … on the monitor` block), program output and sending input to the program.
   The button at the right end of the editor bar hides or shows it, and it opens again when you run a program. Hide both the drawer and the run panel to give the blocks the whole width
 - **Blocks**: drag blocks out of the categories on the left. Type a word such as "sound" or "face" into **Search blocks** at the top to find blocks.
-  Choose [Easy] in **[Easy | All]** on the editor bar to see only beginner blocks (repeat forever, motions, lights, sounds, sensors, AI eyes, score and more).
+  Choose [Easy] in **[Easy | All]** on the editor bar to see only beginner blocks (repeat forever, motions, lights, sounds, sensors, camera, AI eyes and more).
   [Python code] shows the Python code your blocks make. See **Blocks** on the left for every block.
 - **When there is an error**: a red box above the output says where (the block outlined in red in block mode, or the line number in Python) and what went wrong in plain words.
   [Show block] / [Show line] takes you there, and the red outline goes away when you change the block
@@ -68,7 +68,7 @@ Try piBo's features one at a time, without code. Pick [Motion], [Camera] or [Spe
 - **Camera**: apply vision features (grayscale, edges, cartoon, QR code, face analysis, object detection, hand gestures, pose, markers…)
   to piBo's camera view. The result also appears as text under [Result].
   **Face ID** recognizes faces you have named and [Registered] (programs can use them too, with the `Load the face dictionary from code facedb` block).
-  If a USB camera is plugged in, switch between the **board camera and USB cameras** in the picker above the camera view (any USB camera that supports V4L2)
+  If a USB camera is plugged in, switch between the **piBo camera and USB cameras** in the picker above the camera view (any USB camera that supports V4L2)
 
 ![Tools: Speech](images/tools_speech.png)
 
@@ -89,6 +89,7 @@ Collect examples with the camera and teach the AI, for example "this is a cat, t
 1. **What should it learn from?** — Image (the whole picture) · Hand (hand shape) · Face (expression) · Pose (body posture)
 2. Name each **class** and keep pressing **[Hold to collect]** to collect examples. You can also upload files with [Photos].
    The picker under the camera switches to a USB camera — use the same camera for training and for use for better results
+   For hand, face and pose, **[Show points]** under the camera turns the points on the picture off and on (on at first — it doesn't affect training)
 3. **[Teach the AI]** — the tablet or laptop browser learns in a few seconds and shows the accuracy, a confusion table and live scores
 4. **[Save]** — saved on piBo in `/home/pi/mymodel/<model name>`
 5. In Coding use `Load classification model (mymodel) (model name)` → `Classify image (image) with the classification model`.
@@ -113,7 +114,7 @@ Chat in text with the language model (LLM) that runs inside piBo. Choose a model
 | TheMaker KO | A Korean model trained to talk with students. You can ask piBo to do things (tools below) |
 | TheMaker EN | The English version of TheMaker. If the model file is not on the robot, it shows "(not installed)" and can't be chosen |
 
-TheMaker listens and **chooses a tool by itself**. The tool it ran appears in small text under the answer (for example `Light red`).
+TheMaker listens and **chooses a tool by itself**. The tool it ran appears in small text under the answer (for example `Light red`). Things to try stay in the **[Try saying]** box during the chat too (to the right on wide screens, above the input on narrow ones).
 
 | Tool | Try saying | What it does |
 |---|---|---|
