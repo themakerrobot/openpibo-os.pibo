@@ -63,7 +63,7 @@ Stop the audio currently playing.
 
 <img src="img/audio_record.png" alt="Record for ([5]) seconds and save to [Select folder ▾] ([audio]) . [mp3 ▾]" width="817" class="blk">
 
-Record for a set time and save as a file.
+Record for a set time and save as a file. On a board without a microphone this stops with an error.
 
 ### Collect
 
@@ -213,7 +213,7 @@ Clear the screen.
 
 <img src="img/speech_stt.png" alt="Listen for up to ([5]) seconds and convert to text" width="534" class="blk">
 
-Listen with the robot microphone and turn speech into text when you stop talking. Runs on the robot; Korean and English are detected automatically. The first call takes a few extra seconds to get ready. *returns a value*
+Listen with the robot microphone and turn speech into text when you stop talking. Runs on the robot; Korean and English are detected automatically. The first call takes a few extra seconds to get ready. On a board without a microphone it gives empty text. *returns a value*
 
 <img src="img/speech_tts.png" alt="Save ([Hello]) with [Male 1 ▾] voice to [Select folder ▾] ([audio]) . [mp3 ▾]" width="884" class="blk">
 
