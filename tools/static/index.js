@@ -1463,3 +1463,11 @@ PiboUI.watchSocket(socket, {
     ]
   })
 });
+
+/* 음량 막대 옆 숫자(261130) */
+(function () {
+  const v = document.getElementById("volume"), o = document.getElementById("volume_val");
+  if (!v || !o) return;
+  const paint = () => { o.textContent = v.value; };
+  v.addEventListener("input", paint); paint();
+})();
