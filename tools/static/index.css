@@ -919,14 +919,6 @@ main > div.content.pb-pane {
 
 /* 동작 표 머리: M0~M9 아래 부위 이름(261120). 칸이 좁아 작게, 줄바꿈 없이 넘치면 말줄임 */
 #motor_table thead td .mhead {
-  display: block; margin-top: 1px; font-size: 12px; font-weight: 500; line-height: 1.2;
+  display: block; margin-top: 1px; font-size: 10.5px; font-weight: 500; line-height: 1.2;
   color: var(--v2-ink-3, #6b7280); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-
-/* 다듬기(261130) — [음성] 상태 글은 제목 줄 오른쪽 작은 글자(piBrain 도구와 같게), 음량은 막대 + 숫자(대화·로봇 놀이와 같게) */
-body.pb-v2 .s-title-row { display: flex; align-items: baseline; gap: 12px; }
-body.pb-v2 .s-title-row .s-status { margin: 0 0 0 auto; min-height: 0; font-size: var(--fs-xs, 12px); color: var(--v2-ink-3); text-align: right; }
-body.pb-v2 .s-title-row .s-status:empty { display: none; }
-body.pb-v2 #volume { width: 220px !important; max-width: 100%; flex: none; vertical-align: middle; }
-.s-vol-val { display: inline-block; min-width: 40px; margin-left: 8px; font-weight: 700; color: var(--v2-ink); font-variant-numeric: tabular-nums; }
-.s-vol-val::after { content: "%"; margin-left: 1px; font-weight: 400; color: var(--v2-ink-3); }
