@@ -6,8 +6,21 @@ Class:
 """
 
 import os
+import re
 import subprocess
 import tempfile
+
+# 녹음(261130) — 마이크(I2S MEMS)는 한 채널에만 소리를 내고 큰 DC 가 섞여 있으며, 켜질 때 앞부분이 튄다(파이보·PiBrain 실측).
+# 그대로 두 채널을 합치면 소리가 절반이 되고 DC 때문에 키울 여유가 없어 아주 작게 들렸다. 그래서 소리가 있는 채널만 쓰고,
+# 앞 0.3초를 버리고(그만큼 더 받는다), DC·웅웅거림(100Hz 아래)·쉿 소리(6kHz 위)를 걷어 낸 뒤 크기를 맞춘다(-1dB).
+# 잡음 빼기(noisered)는 쇳소리가, 압축(compand)은 바탕 잡음 키우기·앞뒤 늘어짐이, 고정 증폭은 '툭' 소리가 나서 넣지 않았다(실측 비교)
+REC_RATE = 44100
+REC_LEAD = 0.3
+
+def _channel_rms(path, ch):
+  r = subprocess.run(['sox', path, '-n', 'remix', str(ch), 'stat'], capture_output=True, text=True)
+  m = re.search(r'RMS\s+amplitude:\s+([0-9.eE+-]+)', r.stderr)
+  return float(m.group(1)) if m else 0.0
 
 class Audio:
   """
@@ -66,10 +79,13 @@ Functions:
 
   def record(self, filename, timeout=5, verbose=True):
     """
-    소리 녹음 (파이보 마이크 해당)
+    마이크로 소리를 녹음합니다.
+
+    소리가 있는 채널만 쓰고, 켜질 때 튀는 앞부분을 버리고(그만큼 더 녹음), 웅웅거림·쉿 소리를 걷어 낸 뒤 크기를 맞춰 저장합니다.
 
     :param str filename: 녹음한 파일 저장 경로. 확장자(``wav`` · ``mp3``)로 형식이 정해집니다
     :param int timeout: 녹음 시간(s). 0보다 큰 숫자
+    :raises RuntimeError: 마이크를 찾지 못했거나 파일을 만들지 못했을 때
     """
 
     try:
@@ -83,13 +99,19 @@ Functions:
     fd, tmp = tempfile.mkstemp(suffix='.wav', prefix='stream_')
     os.close(fd)
     try:
-      cmd = ['arecord', '-D', 'plug:dmic_sv', '-c2', '-r', '16000', '-f', 'S32_LE', '-d', str(seconds), '-t', 'wav', '-q']
+      # 앞부분을 버릴 만큼 1초 더 받는다(정수 초)
+      cmd = ['arecord', '-D', 'plug:dmic_sv', '-c2', '-r', str(REC_RATE), '-f', 'S16_LE', '-d', str(seconds + 1), '-t', 'wav', '-q']
       if verbose == True:
-        subprocess.run(cmd + ['-vv', '-V', 'stereo', tmp])
-        subprocess.run(['sox', tmp, '-c', '1', '-b', '16', filename])
+        r = subprocess.run(cmd + ['-vv', '-V', 'stereo', tmp])
       else:
-        subprocess.run(cmd + [tmp])
-        subprocess.run(['sox', tmp, '-q', '-c', '1', '-b', '16', filename])
+        r = subprocess.run(cmd + [tmp], stderr=subprocess.DEVNULL)
+      if r.returncode != 0 or os.path.getsize(tmp) <= 44:   # 44 = wav 머리만 있음
+        raise RuntimeError('마이크를 찾지 못했어요 / Microphone not found')
+      ch = 2 if _channel_rms(tmp, 2) > _channel_rms(tmp, 1) else 1
+      sox = ['sox'] + ([] if verbose == True else ['-q']) + [tmp, '-c', '1', '-b', '16', filename,
+             'remix', str(ch), 'trim', str(REC_LEAD), str(seconds), 'highpass', '100', 'lowpass', '6000', 'norm', '-1']
+      if subprocess.run(sox).returncode != 0:
+        raise RuntimeError('녹음 파일을 만들지 못했어요 / Could not save the recording')
     finally:
       if os.path.exists(tmp):
         os.remove(tmp)
