@@ -50,7 +50,7 @@ const translations = {
   result:          { ko: "결과", en: "Result" },
   speak:           { ko: "말하기", en: "Speak" },
   voice_type:      { ko: "목소리", en: "Voice" },
-  espeak:          { ko: "기계 목소리 (espeak) · 영어 글자만", en: "Robot voice (espeak) · English text only" },   // PiBrain 도구·IDE 블록과 같은 안내(261124)
+  espeak:          { ko: "기계 목소리 (espeak)", en: "Robot voice (espeak)" },   // PiBrain 도구·IDE 블록과 같은 안내(261124)
   file_ok:    { ko: "파일을 올렸어요.", en: "File uploaded." },
   file_error: { ko: "파일을 올리지 못했어요.", en: "Could not upload the file." },
   range_warn: {
@@ -188,7 +188,7 @@ const translations = {
   face_err_net:       { ko: "로봇에 연결하지 못했어요.", en: "Could not reach the robot." },
   // [카메라] 고르기(261120) — 보드 카메라 + 꽂혀 있는 USB 카메라
   cam_pick:           { ko: "카메라 고르기", en: "Choose camera" },
-  cam_board:          { ko: "보드 카메라", en: "Board camera" },
+  cam_board:          { ko: "파이보 카메라", en: "piBo camera" },
   cam_usb:            { ko: (n, name) => `cam${n} · ${name || "USB 카메라"}`, en: (n, name) => `cam${n} · ${name || "USB camera"}` },   // 블록 [USB 카메라 (cam1) 로 사진 찍기] 와 같은 이름(cam1·cam2)
   cam_missing:        { ko: (n) => `cam${n} · (빠짐)`, en: (n) => `cam${n} · (unplugged)` },
   cam_switching:      { ko: "카메라를 바꾸는 중…", en: "Switching the camera…" },
