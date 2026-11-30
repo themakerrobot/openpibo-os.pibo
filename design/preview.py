@@ -188,7 +188,9 @@ def main():
           links.append(('처음 화면', f'http://{host}:{base + off}/'))
           links.append((name, f'http://{host}:{base + off}/ide'))
           continue
-        static_server(folder, 'templates/index.html', base + off, ide)
+        # piBrain 도구 [음성] 듣기 카드(261130) — 미리보기는 마이크가 있는 보드로
+        jr = {'/mic_info': lambda: {'mic': True, 'stt_ready': False}} if app == 'tools' and dev == 'pibrain' else None
+        static_server(folder, 'templates/index.html', base + off, ide, json_routes=jr)
         links.append((name, f'http://{host}:{base + off}/'))
     if os.path.isdir(os.path.join(root, 'docs', 'build')):
       static_server(os.path.join(root, 'docs'), None, base + 88, ide)
