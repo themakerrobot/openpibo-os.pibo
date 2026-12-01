@@ -1664,7 +1664,7 @@ v1 전용 CSS(`index.css` `fontello.css` `cobalt.css` `duotone-light.css`), [새
 - **B · 대화 모델 카드**(`chat.js` `renderCards`): 고르기 전 빈 화면에 `/api/models` 의 모델마다 카드(이름 · 한 줄 설명 `chat_desc_*` · 도구 모델이면 `불빛 · 보기 · 움직이기`(PiBrain `불빛 · 보기`) · 크기). 누르면 `chooseModel`. 없는 모델은 흐리게 못 누름. 위 select 는 그대로. 목록을 못 받으면 예전 한 줄
 - **C · 분류기 학습 단계**(`#learn_steps`, `app.js` `renderSteps`): 오른쪽 칸 위 ① 예시 모으기(종류 칩·장수) ② AI 가르치기(정확도 / 예시가 바뀌면 다시) ③ 저장하고 시험하기. 처음으로 안 끝난 단계 하나만 파랑 테두리(now), 끝난 건 체크.
   `#train_need` 는 단계 1 이 같은 말을 해서 숨긴다. 문구 분류기 `ko2en.js` 끝 `step_*`
-- **D · 도구 [동작] 표 머리**(파이보만): `M0` 아래 작게 부위 이름(`motor_s0`~`s9`, 도구 `ko2en.js` 끝)
+- **D · 도구 [동작] 표 머리**(파이보만): ~~`M0` 아래 작게 부위 이름~~ — **261201 에 뺐다(사용자 — 표 머리는 `M0`~`M9` 만)**. 부위 이름은 그림의 번호 점·모터 칸 이름(`motor_m*`)으로 본다
 - **E · 파일 이름**: `/home/pi/code/face.json` → `code › face.json`(`/home/pi/` 를 빼고 폴더는 흐리게, 전체 경로는 title)
 - **F · 화면 출력 빈 칸**: 긴 안내(`v2_live_empty`)는 title 로, 보이는 건 한 줄 `v2_live_hint`
 - 해 보고 되돌린 것(블록 글자 굵게 260930, 렌더러 261118, iframe, 색 체계)은 이번에도 손대지 않았다
