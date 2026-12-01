@@ -11,8 +11,8 @@
 
     <!-- <link rel="manifest" href="../static/manifest.json" /> -->
     <link rel="stylesheet" href="../static/all.min.css?ver=240110v1" type="text/css" />
-    <link rel="stylesheet" href="../static/index.css?ver=261201v1" />
-  <link rel="stylesheet" href="../static/pibo-ui.css?ver=261130v12" />
+    <link rel="stylesheet" href="../static/index.css?ver=261201v2" />
+  <link rel="stylesheet" href="../static/pibo-ui.css?ver=261201v2" />
     <link rel="stylesheet" href="../static/simulator.css?ver=261124v1" />
     <link rel="shortcut icon" href="../static/icon.png?ver=261124v1" type="image/png" />
 
@@ -99,7 +99,7 @@
                     step="0.1"
                     value="0"
                     pattern="\d*"
-                  /><span class="motion-unit" data-key="sec"></span>
+                  / data-pb-step="0.5"><span class="motion-unit" data-key="sec"></span>
                   <button id="add_frame_bt" class="btn-teal">
                     <i class="fa-solid fa-plus"></i>
                     <span data-key="add"></span>
@@ -335,7 +335,7 @@
                     max="100"
                     value="1"
                     pattern="\d*"
-                  />
+                  / data-pb-step="1">
                   <span class="pb-sep"> - </span>
                   <button id="play_frame_bt" class="btn-teal">
                     <i class="fa-solid fa-play"></i>
@@ -539,17 +539,18 @@
                 wrap="hard"
                 style="width:100%"
                 disabled
-              ></textarea>
+               data-ph-key="v_result_ph"></textarea>
             </section>
           </article>
           <article id="article_speech">
             <section class="s-speak">
-              <div>
+              <div class="s-title-row">
                 <h3 class="mark" data-key="speak"></h3>
+                <div class="s-status" id="s_tts_status" role="status"></div>
               </div>
               <div class="speech-input-group">
                 <span class="label" data-key="volume"></span><span class="pb-sep">:</span>
-                <input type="number" id="volume" min="0" max="100" value="80" pattern="\d*" /><i class="fa-solid fa-percent"></i>
+                <input type="range" id="volume" min="0" max="100" step="10" value="80" data-aria-key="volume" /><output class="s-vol-val" id="volume_val" for="volume">80</output>
               </div>
               <div class="speech-input-group s-voice-row">
                 <span class="label" data-key="voice_type"></span><span class="pb-sep">:</span>
@@ -584,7 +585,6 @@
                 </button>
                 <span class="s-count" id="s_tts_count">0 / 200</span>
               </div>
-              <div class="s-status" id="s_tts_status"></div>
             </section>
 
             <section class="s-rec">
@@ -609,7 +609,7 @@
               </div>
               <div class="s-rec-sub pb-label" data-key="record"></div>
               <div class="speech-input-group record-row">
-                <input type="number" name="mic_time_val" id="mic_time_val" value="5" min="1" max="30" pattern="\d*" />
+                <input type="number" name="mic_time_val" id="mic_time_val" value="5" min="1" max="30" pattern="\d*" / data-pb-step="1" data-aria-key="second">
                 <span class="label" data-key="second"></span>
                 <button id="mic_bt">
                   <i class="fa-solid fa-microphone"></i>
@@ -635,9 +635,9 @@
       </div>
     </main>
   </body>
-  <script src="../static/ko2en.js?ver=261201v1"></script>
-  <script src="../static/pibo-ui.js?ver=261130v12"></script>
-  <script src="../static/index.js?ver=261130v12"></script>
+  <script src="../static/ko2en.js?ver=261201v2"></script>
+  <script src="../static/pibo-ui.js?ver=261201v2"></script>
+  <script src="../static/index.js?ver=261201v2"></script>
   <script>/* [동작] 표가 비면 안내를 보인다(pibo-ui.css 의 .motion-table-wrap[data-empty]). :has() 를 안 쓰려고 tbody 를 지켜본다 */
   (function () { var tb = document.querySelector('#motor_table > tbody'), wrap = tb && tb.closest('.motion-table-wrap');
     if (!tb || !wrap || !window.MutationObserver) return;
