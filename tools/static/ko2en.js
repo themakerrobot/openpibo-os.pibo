@@ -199,6 +199,7 @@ const translations = {
   // 로봇 준비 실패(261126)
   robot_init_fail:     { ko: "로봇을 준비하지 못했어요.", en: "Could not get the robot ready." },
   robot_init_fail_tip: { ko: "[다시 켜기]를 눌러 보고, 계속 안 되면 로봇을 다시 켜 주세요.", en: "Press [Restart]. If it keeps failing, restart the robot." },
+  v_result_ph: { ko: "기능을 고르면 결과가 여기에 나와요.", en: "Pick a feature and the result shows up here." },   // 261130
 };
 
 // 키 → 현재 언어 문자열. 모르는 키(일반 문자열)는 그대로 반환.

@@ -877,7 +877,7 @@ main > div.content.pb-pane {
 .v-faceid__list .v-faceid__del { min-width: 0 !important; width: 28px; height: 28px; padding: 0 !important; margin: 0 !important;
   border: 0 !important; border-radius: 6px; background: transparent !important; color: var(--v2-ink-3) !important; box-shadow: none !important; cursor: pointer; }
 .v-faceid__list .v-faceid__del:hover { background: var(--v2-hover) !important; color: var(--v2-red) !important; }
-.v-faceid__list li.v-faceid__empty { justify-content: center; color: var(--v2-ink-3); font-size: 13px; border-style: dashed; background: transparent; padding: 10px; }
+.v-faceid__list li.v-faceid__empty { justify-content: center; color: var(--v2-ink-3); font-size: 13px; border-style: solid; background: transparent; padding: 10px; }
 .v-faceid__note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--v2-ink-3); white-space: normal; }
 
 .v-faceid__th { display: flex; align-items: center; gap: 8px; font-size: 13px; flex-wrap: wrap; }
@@ -917,3 +917,11 @@ main > div.content.pb-pane {
 .v-camsel:disabled { opacity: .6; }
 @media (max-width: 600px) { .v-camsel { max-width: 140px; } }
 
+
+/* 261130 — [음성] 상태 글은 제목 줄 오른쪽 작은 글자(piBrain 도구와 같게), 음량은 막대 + 숫자(대화·로봇 놀이와 같게) */
+body.pb-v2 .s-title-row { display: flex; align-items: baseline; gap: 12px; }
+body.pb-v2 .s-title-row .s-status { margin: 0 0 0 auto; min-height: 0; font-size: var(--fs-xs, 12px); color: var(--v2-ink-3); text-align: right; }
+body.pb-v2 .s-title-row .s-status:empty { display: none; }
+body.pb-v2 #volume { width: 220px !important; max-width: 100%; flex: none; vertical-align: middle; }
+.s-vol-val { display: inline-block; min-width: 40px; margin-left: 8px; font-weight: 700; color: var(--v2-ink); font-variant-numeric: tabular-nums; }
+.s-vol-val::after { content: "%"; margin-left: 1px; font-weight: 400; color: var(--v2-ink-3); }
