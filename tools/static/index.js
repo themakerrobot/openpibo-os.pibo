@@ -245,29 +245,6 @@ socket.on("onoff", function (data) {
 });
 
 const getVisions = (socket) => {
-  let img_x = 0;
-  let img_y = 0;
-  $("#v_img").on("mousemove", (evt) => {
-    let rect = evt.target.getBoundingClientRect();
-
-    x = Math.floor(evt.clientX - rect.left);
-    y = Math.floor(evt.clientY - rect.top);
-    w = Math.floor(rect.right - rect.left);
-    h = Math.floor(rect.bottom - rect.top);
-    cx = Math.floor((640 * x) / w);
-    cy = Math.floor((480 * y) / h);
-
-    cx = cx<0?0:cx;
-    cx = cx>640?640:cx;
-    cy = cy<0?0:cy;
-    cy = cy>480?480:cy;
-
-    if (Math.abs(img_x - cx) > 10 || Math.abs(img_y - cy) > 10 ) {
-      socket.emit('update_img_pointer', {x:cx, y:cy})
-      img_x = cx;
-      img_y = cy;
-    }
-  });
 
   // v2 화면: 비전 기능을 select 대신 타일로 고른다(select 는 그대로 두고 값만 맞춘다 — v1 은 select 그대로).
   // 마커 길이 칸은 마커일 때만 보이게 article 에 지금 기능을 적어 둔다(data-func)
