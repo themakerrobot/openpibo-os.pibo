@@ -61,7 +61,7 @@ Try piBo's features one at a time, without code. Pick [Motion], [Camera] or [Spe
 
 - **Motion**: type an angle into the number on a dot on the photo and press Enter — that motor moves and the next motor is selected (you can also use the slider next to the dot).
   When the pose is right, press **[Add or update]** at the top to add a row to the table on the right (the time goes up by 0.5 s each time). [Run] plays the table;
-  type a name and press **[Save]** to use it later with the `Run my motion … times` block. The table header shows the body part under each motor number (R foot, Head, …)
+  type a name and press **[Save]** to use it later with the `Run my motion … times` block.
 
 ![Tools: Camera](images/tools_vision.jpg)
 
