@@ -331,14 +331,6 @@ async def face_import(request: Request):
     return _face_list(ft, False, 'face_err_file')
   return _face_list(ft, True, 'face_imported')
 
-@app.sio.on('update_img_pointer')
-async def update_img_pointer(sid, d=None):
-  if pibo is None or not isinstance(d, dict):
-    return
-  x, y = to_num(d.get('x'), 0, 4096), to_num(d.get('y'), 0, 4096)
-  if x is not None and y is not None:   # 정수가 아니면 화면 스레드의 putText 가 죽었다
-    pibo.imgX, pibo.imgY = x, y
-
 def volume_of(d):
   v = to_num(d.get('volume'), 0, 100) if isinstance(d, dict) else None
   return 80 if v is None else v

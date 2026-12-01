@@ -62,7 +62,6 @@ class Pibo:
     logging.info('Class INIT')
     self.emit = emit_func
     self.mymodel_path = "/home/pi/mymodel"
-    self.imgX, self.imgY = 0,0
     self.marker_length = 2
     self.motion_d = [0, 0, -80, 0, 0, 0, 0, 0, 80, 0] # current d value
     self.motion_p = [] # current pos list value
@@ -243,14 +242,9 @@ class Pibo:
       if img is None:   # 카메라가 첫 장을 못 읽었다. 스레드가 죽지 않게 다음 장을 기다린다
         time.sleep(0.5)
         continue
-      # 그리기·보내기에서 예외가 나도 스레드가 죽지 않게 한다(전엔 imgX 가 숫자가 아니면 카메라 화면이 영영 멈췄다)
+      # 보내기에서 예외가 나도 스레드가 죽지 않게 한다
       try:
         self.res_img = img.copy()
-        if self.cam:
-          try:
-            self.cam.putText(img, '+', (int(self.imgX)-5, int(self.imgY)), 0.6, (100,100,200), 3)
-          except Exception as ex:
-            logging.error(f'[vision_loop] pointer Error: {ex}')
         asyncio.run(self.emit('stream', {'img':to_jpeg(img), 'data':res}, callback=None))
       except Exception as ex:
         logging.error(f'[vision_loop] send Error: {ex}')
