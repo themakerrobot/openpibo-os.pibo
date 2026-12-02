@@ -200,6 +200,18 @@ const translations = {
   robot_init_fail:     { ko: "로봇을 준비하지 못했어요.", en: "Could not get the robot ready." },
   robot_init_fail_tip: { ko: "[다시 켜기]를 눌러 보고, 계속 안 되면 로봇을 다시 켜 주세요.", en: "Press [Restart]. If it keeps failing, restart the robot." },
   v_result_ph: { ko: "기능을 고르면 결과가 여기에 나와요.", en: "Pick a feature and the result shows up here." },   // 261130
+  // [동작] 3D 화면(261202, motion3d.js)
+  m3_head:       { ko: "고개", en: "Head" },
+  m3_right:      { ko: "로봇 오른쪽", en: "Robot's right" },
+  m3_left:       { ko: "로봇 왼쪽", en: "Robot's left" },
+  m3_front:      { ko: "앞에서 보기", en: "Front view" },
+  m3_side:       { ko: "옆에서 보기", en: "Side view" },
+  m3_reset:      { ko: "처음 보기", en: "Reset view" },
+  m3_play:       { ko: "화면에서 재생", en: "Play on screen" },
+  m3_play_stop:  { ko: "재생 멈추기", en: "Stop playing" },
+  m3_play_empty: { ko: "표가 비어 있어요. 자세를 [추가·수정]으로 넣은 뒤 재생해 보세요.", en: "The table is empty. Add poses with [Add or update], then play." },
+  m3_loading:    { ko: "3D 준비 중…", en: "Loading 3D…" },
+  m3_fail:       { ko: "3D 화면을 불러오지 못했어요. 칸에 숫자를 넣으면 로봇은 그대로 움직여요.", en: "Could not load the 3D view. Typing numbers in the boxes still moves the robot." },
 };
 
 // 키 → 현재 언어 문자열. 모르는 키(일반 문자열)는 그대로 반환.

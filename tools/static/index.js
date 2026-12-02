@@ -582,10 +582,49 @@ const getMotions = (socket) => {
     const img = sec.querySelector(":scope > img");
     const body = document.createElement("div"); body.className = "mbody";
     const stage = document.createElement("div"); stage.className = "mstage";
-    img.parentNode.insertBefore(body, img); body.appendChild(stage); stage.appendChild(img);
+    img.parentNode.insertBefore(body, img);
     const dots = {};
     const ins = {};
+    /* 3D 화면(261202 — motion3d.js): WebGL 이 되면 사진 대신 3D 를 깔고, 그 위 양옆에 모터 칸을 반투명으로 띄운다.
+       고개(5·4)는 위 한 줄, 팔·다리는 로봇 오른쪽(2·3·1·0)이 화면 왼쪽, 로봇 왼쪽(8·9·7·6)이 오른쪽 — 좌우 짝이 같은 줄.
+       칸의 숫자칸이 예전 점 숫자칸과 같은 일을 한다(ins[m]) — Enter·↑↓·Esc·끝값 맞춤이 그대로. 레인지는 고른 칸 안으로 옮긴다.
+       WebGL 이 없거나 묶음 파일을 못 읽으면 예전 사진 + 번호 점 그대로 */
+    const use3d = !!(window.PiboMotion3D && window.PiboMotion3D.supported());
+    let view3d = null, st3 = null;
+    if (use3d) {
+      img.hidden = true;
+      body.classList.add("m3");
+      body.appendChild(img);                       // 사진은 숨긴 채로 둔다(다른 코드가 찾을 수 있게)
+      const head = document.createElement("div"); head.className = "m3head";
+      head.innerHTML = `<h4><i class="fa-solid fa-face-smile"></i><span data-key="m3_head"></span></h4>`;
+      body.appendChild(head);
+      [["m3_right", 1], ["m3_left", 3]].forEach(([k, col]) => {
+        const s = document.createElement("div"); s.className = "m3side"; s.dataset.key = k; s.style.gridColumn = String(col); body.appendChild(s);
+      });
+      st3 = document.createElement("div"); st3.className = "m3stage";
+      st3.innerHTML = `<div class="m3stage__msg" hidden></div>
+        <div class="m3views"><button type="button" data-view="front" data-tkey="m3_front"><i class="fa-solid fa-user"></i></button><button type="button" data-view="side" data-tkey="m3_side"><i class="fa-solid fa-user-large"></i></button><button type="button" data-view="home" data-tkey="m3_reset"><i class="fa-solid fa-rotate-left"></i></button></div>`;
+      body.appendChild(st3);
+    } else {
+      body.appendChild(stage); stage.appendChild(img);
+    }
+    const SLOT3 = { 5: [0, 0], 4: [0, 1], 2: [1, 1], 3: [2, 1], 1: [3, 1], 0: [4, 1], 8: [1, 3], 9: [2, 3], 7: [3, 3], 6: [4, 3] };
     MDOT.forEach(([m, x, y]) => {
+      if (use3d) {
+        const c = document.createElement("div");
+        c.className = "m3card"; c.dataset.m = m;
+        c.innerHTML = `<div class="m3card__top"><b>${m}</b><span class="m3card__name"></span>`
+          + `<label class="m3card__val"><input class="mdot__in" type="number" step="1" autocomplete="off" /><i>°</i></label></div>`
+          + `<div class="m3card__ex"><div class="m3card__ticks"><span></span><span>0</span><span></span></div></div>`;
+        const inp = c.querySelector("input");
+        inp.setAttribute("aria-label", `M${m}`);
+        c.addEventListener("mousedown", (e) => { if (e.target !== inp && e.target.type !== "range") { e.preventDefault(); inp.focus(); } });
+        const [row, col] = SLOT3[m];
+        if (row === 0) body.querySelector(".m3head").appendChild(c);
+        else { c.style.gridRow = String(row + 2); c.style.gridColumn = String(col); body.appendChild(c); }
+        dots[m] = c; ins[m] = inp;
+        return;
+      }
       const d = document.createElement("div");
       d.className = "mdot"; d.dataset.m = m;
       d.style.left = `${x}%`; d.style.top = `${y}%`;
@@ -598,11 +637,18 @@ const getMotions = (socket) => {
     });
     const slide = document.createElement("div"); slide.className = "mslide";
     slide.innerHTML = `<input type="range" id="mp_range" step="1" />`;   // 이름·범위는 title 로(한 줄 상자라 자리가 없다 — 작은 화면에서 옆 점과 겹쳤다)
-    stage.appendChild(slide);
+    if (!use3d) stage.appendChild(slide);
     const DOTXY = {}; MDOT.forEach(([m, x, y]) => { DOTXY[m] = [x, y]; });
     // 펴는 쪽: 바깥 팔(2·3 / 8·9)은 몸 안쪽으로, 다리(1·0 / 7·6)·머리(5·4)는 옆 점과 반대쪽으로 — 다른 점과 안 겹친다
     const TOLEFT = { 8: 1, 9: 1, 1: 1, 0: 1 };
     const placeSlide = () => {
+      if (use3d) {                                 // 고른 칸 안, 눈금 줄 위로
+        const ex = dots[sel].querySelector(".m3card__ex");
+        if (slide.parentNode !== ex) ex.insertBefore(slide, ex.firstChild);
+        const [lo, hi] = lim(sel), tk = ex.querySelectorAll(".m3card__ticks > span");
+        tk[0].textContent = lo; tk[2].textContent = hi;
+        return;
+      }
       const d = dots[sel]; if (!stage.clientWidth || !d.offsetWidth) return;
       const sr = stage.getBoundingClientRect(), dr = d.getBoundingClientRect();
       const left = TOLEFT[sel] ? dr.left - sr.left - 4 - slide.offsetWidth : dr.right - sr.left + 4;
@@ -620,7 +666,7 @@ const getMotions = (socket) => {
       const v = cur(m), [lo, hi] = lim(m);
       const f = v >= 0 ? (hi > 0 ? v / hi : 0) : (lo < 0 ? v / lo : 0);
       const a = Math.round(Math.min(1, Math.abs(f)) * 360);
-      const b = dots[m].firstElementChild;
+      const b = dots[m].querySelector("b");
       b.style.setProperty("--g-a", `${a}deg`);
       b.style.setProperty("--g-s", `${v < 0 ? -a : 0}deg`);
     };
@@ -636,12 +682,14 @@ const getMotions = (socket) => {
       mpRange.min = lo; mpRange.max = hi;
       if (!dragging) mpRange.value = cur(sel);
       placeSlide();
+      if (view3d) { view3d.select(sel); view3d.pose(); }
     };
     const select = (m) => { sel = m; paint(); };
     const store = (m, v) => {                     // 저장소(숨긴 칸)와 점을 같이 바꾼다
       $(`#m${m}_value`).val(v); $(`#m${m}_range`).val(v);
       if (document.activeElement !== ins[m]) ins[m].value = v;
       gauge(m);
+      if (view3d) view3d.pose();
     };
     const setVal = (v) => { store(sel, v); mpRange.value = v; ins[sel].value = v; };
     const send = (now) => {                       // [±] 를 빠르게 눌러도 서보 명령은 모아서 한 번
@@ -671,6 +719,24 @@ const getMotions = (socket) => {
       }
     };
     const focusDot = (m) => { const i = ins[m]; i.focus(); i.select(); };
+    if (use3d) {
+      // 3D 의 팔·다리를 끌면 그 모터 각도가 바뀐다(2px 에 1°). 보내기는 150ms 모아서, 놓으면 바로
+      let dragTimer = 0;
+      view3d = window.PiboMotion3D.mount(st3, {
+        value: (m) => cur(m),
+        select: (m) => { if (document.activeElement && document.activeElement.blur && body.contains(document.activeElement)) document.activeElement.blur(); select(m); },
+        drag: (m, v) => {
+          const [lo, hi] = lim(m); v = Math.max(lo, Math.min(hi, v));
+          if (v === cur(m)) return;
+          store(m, v); if (m === sel) mpRange.value = v;
+          clearTimeout(dragTimer); dragTimer = setTimeout(() => socket.emit("set_motor", { idx: m, pos: cur(m) }), 150);
+        },
+        dragEnd: (m) => { clearTimeout(dragTimer); socket.emit("set_motor", { idx: m, pos: cur(m) }); },
+        status: (k) => { const e = st3.querySelector(".m3stage__msg"); if (k) e.dataset.key = k; else delete e.dataset.key; e.textContent = k ? t(k) : ""; e.hidden = !k; },
+      });
+      if (!view3d) st3.querySelector(".m3stage__msg").hidden = false;
+      st3.querySelectorAll(".m3views > button").forEach((b) => b.addEventListener("click", () => view3d && view3d.view(b.dataset.view)));
+    }
     MDOT.forEach(([m]) => {
       const inp = ins[m];
       // 눌러서 들어올 때 마우스를 떼는 순간 커서가 찍혀 '전부 고름' 이 풀리므로, 들어온 직후 한 번은 mouseup 을 막는다
@@ -725,12 +791,36 @@ const getMotions = (socket) => {
     delBt.innerHTML = `<i class="fa-solid fa-delete-left"></i><span data-key="scene_delete"></span>`;   // [표 비우기](휴지통)와 다른 아이콘
     const clearBt = document.getElementById("init_frame_bt");
     clearBt.parentNode.insertBefore(delBt, clearBt);
+    // [화면에서 재생](3D 만): 표를 로봇 없이 3D 로만 돌려 본다. [반복] 횟수를 따른다. 다시 누르면 멈춤
+    if (use3d) {
+      const p3 = document.createElement("button");
+      p3.type = "button"; p3.id = "m3_play_bt"; p3.className = "btn-teal"; p3.dataset.tkey = "m3_play";   // 좁은 폭엔 아이콘만 — title
+      p3.innerHTML = `<i class="fa-solid fa-cube"></i><span data-key="m3_play"></span>`;
+      document.getElementById("stop_frame_bt").after(p3);
+      const mark = (on) => {
+        p3.querySelector("i").className = on ? "fa-solid fa-stop" : "fa-solid fa-cube";
+        p3.querySelector("span").dataset.key = on ? "m3_play_stop" : "m3_play";
+        p3.querySelector("span").textContent = t(p3.querySelector("span").dataset.key);
+        p3.setAttribute("aria-pressed", on ? "true" : "false");
+        p3.dataset.tkey = p3.querySelector("span").dataset.key; p3.title = t(p3.dataset.tkey); p3.setAttribute("aria-label", p3.title);
+      };
+      p3.addEventListener("click", () => {
+        if (!view3d || !view3d.ready()) return;
+        if (view3d.playing()) { view3d.stop(); return; }
+        if (!frameData.length) { alert_popup(t("m3_play_empty")); return; }
+        const n = Math.max(1, Math.min(20, Number(document.getElementById("play_cycle_val").value) || 1));
+        mark(true);
+        view3d.play(frameData, n, () => mark(false));
+      });
+    }
     const mhead = document.createElement("div"); mhead.className = "mhead";
     mhead.prepend(document.getElementById("init_bt"));
     mhead.appendChild(addBox);                         // [처음 자세] ······ 시간 [  ]초 [+ 추가·수정]
     sec.insertBefore(mhead, body);
-    const keys = document.createElement("div"); keys.className = "mhead__keys"; keys.dataset.key = "scene_keys";   // 키 안내는 그림 아래 한 줄(노트북만)
-    body.appendChild(keys);
+    if (!use3d) {                                     // 키 안내는 그림 아래 한 줄(노트북만). 3D 화면엔 넣지 않는다(사용자 — 자리만 차지)
+      const keys = document.createElement("div"); keys.className = "mhead__keys"; keys.dataset.key = "scene_keys";
+      body.appendChild(keys);
+    }
     const topRow = sec.querySelector(":scope > div:first-child");   // 예전 윗줄(시간·추가하기). 요소만 옮기고 숨긴다
     const timeIn = document.getElementById("m_time_val");
     addBox.querySelector("#ms_time_slot").append(timeIn, topRow.querySelector(".motion-unit"));
@@ -740,6 +830,7 @@ const getMotions = (socket) => {
 
     // 사진 크기: 가운데 줄 높이·폭에 맞춘다(그림 비율 840×1145). 점은 % 자리라 따라온다
     const fitStage = () => {
+      if (use3d) return;
       if (window.innerWidth <= 900 || !body.clientHeight) { stage.style.width = ""; return; }
       const w = Math.min((body.clientHeight - 24) / 1.363, body.clientWidth - 60, 560);   // 아래 24px 는 키 안내 줄. 점·레인지 상자가 그림 밖으로 조금 나간다
       stage.style.width = `${Math.max(180, Math.floor(w))}px`;
@@ -750,10 +841,14 @@ const getMotions = (socket) => {
     window.addEventListener("resize", () => requestAnimationFrame(placeSlide));   // 900px 이하에선 fitStage 가 일찍 끝난다
     addBt.querySelector("span").dataset.key = "add_or_edit";   // 같은 시간이면 그 줄을 바꾸므로 [추가·수정] (v1 은 [추가하기] 그대로)
     document.querySelector("#article_motion .motion-empty").dataset.key = "frames_empty_v2";
-    const tr8 = () => document.querySelectorAll("#article_motion [data-key]").forEach((e) => {
-      const v = translations[e.dataset.key] && translations[e.dataset.key][lang];
-      if (typeof v === "string") e.textContent = v;
-    });
+    const tr8 = () => {
+      document.querySelectorAll("#article_motion [data-key]").forEach((e) => {
+        const v = translations[e.dataset.key] && translations[e.dataset.key][lang];
+        if (typeof v === "string") e.textContent = v;
+      });
+      document.querySelectorAll("#article_motion [data-tkey]").forEach((e) => { e.title = t(e.dataset.tkey); e.setAttribute("aria-label", e.title); });
+      if (use3d) MDOT.forEach(([m]) => { dots[m].querySelector(".m3card__name").textContent = t(`motor_m${m}`).replace(/^M\d\s*/, ""); });
+    };
 
     let frames = [];                                   // 표에 있는 줄의 시간(ms), 서버가 정렬해서 준다
     const timeMs = () => Math.round(Number(timeIn.value) * 1000);
@@ -766,7 +861,9 @@ const getMotions = (socket) => {
       delBt.hidden = !picked;
       document.querySelectorAll("#motor_table > tbody > tr").forEach((tr, i) => tr.toggleAttribute("data-sel", picked && frames[i] === ms));
     };
+    let frameData = [];
     window.afterMotionTable = (data) => {
+      frameData = data.map((f) => ({ seq: Math.round(Number(f.seq)), d: f.d.slice() }));
       frames = data.map((f) => Math.round(Number(f.seq)));
       timeIn.value = frames.length ? (frames[frames.length - 1] + STEP_MS) / 1000 : 0;
       timeIn.classList.remove("is-bumped"); void timeIn.offsetWidth; timeIn.classList.add("is-bumped");
@@ -789,7 +886,7 @@ const getMotions = (socket) => {
       if (["alertPopup", "confirmPopup", "promptPopup"].some((id) => { const p = document.getElementById(id); return p && p.style.display !== "none"; })) return;
       const tg = e.target, tag = tg.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tg.isContentEditable) return;
-      if (tag === "BUTTON" && !tg.closest(".mstage, .mhead")) return;
+      if (tag === "BUTTON" && !tg.closest(".mstage, .mhead, .m3")) return;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         const i = ORDER.indexOf(sel);
         focusDot(ORDER[(i + (e.key === "ArrowRight" ? 1 : ORDER.length - 1)) % ORDER.length]);
