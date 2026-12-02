@@ -107,3 +107,7 @@ body.pb-v2 #article_motion #m3_play_bt > i { color: inherit; }
   body.pb-v2 #article_motion #m3_play_bt > span { display: none; }
   body.pb-v2 #article_motion .m3head .m3card { width: 200px; }
 }
+
+/* 처음 그릴 때 예전 사진이 깜빡이지 않게(261202): 템플릿의 사진은 index.js 가 자리를 정하기 전까지 숨긴다.
+   3D 를 못 쓰면 index.js 가 사진을 .mstage 안으로 옮기므로(아래 선택자에서 빠져) 그때 보인다 */
+body.pb-v2 #article_motion > .pibo-section > img { visibility: hidden; }
