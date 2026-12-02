@@ -1614,7 +1614,7 @@ v1 전용 CSS(`index.css` `fontello.css` `cobalt.css` `duotone-light.css`), [새
 - 파일: `tools/static/motion3d.js`(3D — `PiboMotion3D.supported()`·`mount(칸, 손잡이)`) · `motion3d.css` · `vendor/three-pibo.min.js`(three.js **r160** MIT — WebGL1 을 지원하는 마지막 판이라 iPadOS 14 때문에 올리지 말 것, importmap 없이 esbuild IIFE 로 묶음, 만드는 법 `vendor/README-three.md`) · `m3d/`(URDF + STL 23개 약 3.6MB, gzip 약 1.65MB — 처음 한 번만 받는다)
   - STL 은 원본을 줄인 것: 큰 부품은 최대 0.5mm 오차로 줄이고, `torso_usb` 는 상자 몇 개로 다시 만든 단순판(144 삼각형, 사용자). 공개해도 된다(사용자). 각진 곳은 그대로, 30° 보다 완만한 모서리만 매끈하게(`toCreasedNormals`)
   - 그리기는 바뀔 때만(돌려 보기·값·크기) — 계속 돌지 않는다. 어둡게면 바닥 눈금 색을 바꾼다
-  - **WebGL 이 없거나 묶음 파일을 못 읽으면 예전 사진 + 번호 점 그대로**(`supported()` false). STL 을 못 받으면 3D 칸에 안내, 칸 입력은 그대로 된다
+  - **WebGL 이 없거나 묶음 파일을 못 읽으면 예전 사진 + 번호 점 그대로**(`supported()` false). 사진(278KB)은 그때만 받는다 — 템플릿은 `data-src`, `index.js` 가 예전 화면으로 갈 때 `src` 로(261202, 네트워크 점검). 3D 를 그리기 전 깜빡임을 막으려고 템플릿 자리의 사진은 `motion3d.css` 가 숨긴다. STL 을 못 받으면 3D 칸에 안내, 칸 입력은 그대로 된다
 - 확인(컨테이너 Chromium swiftshader, 미리보기): Enter·끝값·↑↓·Esc·보기 단추·재생 켜고 끔·영문 이름·WebGL 끔 → 예전 화면, 1366·1024·820 × 한/영·어둡게 넘침 0·pageerror 0. **0 자리 보정(261202 사용자 확인)**: 어깨(M2·M8) 0° 는 실제 로봇에서 '앞으로 나란히'라 `motion3d.js` 의 `ZERO`(M2 +90 · M8 −90)를 더해 그린다 — 처음 자세(M2 −80 · M8 80)가 팔 내림. 팔 방향(+/−)은 URDF 축 그대로 맞다(사용자). **확인 필요** — 손·고개·다리·발의 0 자리와 방향, 오래된 태블릿에서 속도·메모리
 
 ## 기기 시험 고침 (261201, 사용자)
