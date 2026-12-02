@@ -13,7 +13,6 @@
   // 0 자리 보정(도): STL 은 팔을 내린 모양인데 실제 로봇 어깨 0° 는 '앞으로 나란히'다(261202 사용자 확인).
   // 방향(+/−)은 URDF 축 그대로 맞다(사용자). 그래서 처음 자세(M2 −80 · M8 80)가 팔을 내린 모양이 된다
   var ZERO = { 2: 90, 8: -90 };
-  var HILITE = 0x2f72d6;
 
   function supported() {
     if (!T) return false;
@@ -53,7 +52,7 @@
     controls.enablePan = false; controls.enableDamping = false;
     controls.minPolarAngle = 0.15; controls.maxPolarAngle = Math.PI / 2 + 0.25;
 
-    var joints = [], ready = false, sel = -1, playing = null;
+    var joints = [], ready = false, playing = null;
     var home = { pos: new T.Vector3(), target: new T.Vector3() }, fit = { dist: 1, h: 0.3, c: new T.Vector3() };
     var queued = false;
     function render() {
@@ -82,13 +81,7 @@
       controls.update(); render();
     }
 
-    function paintSel() {
-      joints.forEach(function (j) {
-        var on = j.motor === sel;
-        j.own.forEach(function (m) { m.material.emissive.setHex(on ? HILITE : 0x000000); m.material.emissiveIntensity = on ? 0.35 : 0; });
-      });
-      render();
-    }
+    // 고른 모터의 부품을 파랗게 칠하던 것은 뺐다(261202, 사용자) — 고른 것은 둘레 칸에만 보인다
 
     function pose(vals) {          // vals: 모터 번호 → 각도(도). 없는 모터는 그대로
       joints.forEach(function (j) {
@@ -180,7 +173,6 @@
       var base = xml.querySelector("robot > link");
       root.add(links[base.getAttribute("name")]);
       return Promise.all(loads).then(function () {
-        joints.forEach(function (j) { j.own.forEach(function (m) { m.material = m.material.clone(); }); });   // 고른 모터만 파랗게 칠하려고 따로
         root.updateMatrixWorld(true);
         var box = new T.Box3().setFromObject(root), c = box.getCenter(new T.Vector3());
         root.position.y -= box.min.y;
@@ -189,7 +181,7 @@
         home.pos.set(c.x + fit.dist * 0.2, fit.h * 0.6, c.z + fit.dist);
         controls.minDistance = fit.dist * 0.4; controls.maxDistance = fit.dist * 2.5;
         ready = true;
-        size(); view("home"); poseFromValues(); paintSel();
+        size(); view("home"); poseFromValues();
         h.status("");
       });
     }).catch(function (e) {
@@ -200,7 +192,7 @@
     return {
       ready: function () { return ready; },
       pose: poseFromValues,
-      select: function (m) { sel = m; if (ready) paintSel(); },
+      select: function () { /* 칠하기는 뺐다 — index.js 가 부르므로 남겨 둔다 */ },
       view: view,
       play: play,
       stop: function () { stop(); },

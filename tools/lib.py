@@ -316,7 +316,6 @@ class Pibo:
 
   def tts(self, d):
     """말하기. 성공하면 None, 실패하면 문구 키 또는 오류 글을 돌려준다(도구 화면이 t() 로 번역해 보인다)"""
-    print("TTS", d)
     voice_type = d['voice_type']
     volume = d['volume']
     filename = "/home/pi/myaudio/tts.wav"
