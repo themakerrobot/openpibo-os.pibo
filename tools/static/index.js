@@ -1446,5 +1446,11 @@ PiboUI.watchSocket(socket, {
   const v = document.getElementById("volume"), o = document.getElementById("volume_val");
   if (!v || !o) return;
   const paint = () => { o.textContent = v.value; };
-  v.addEventListener("input", paint); paint();
+  // 여기서 바꾼 적이 없으면 로봇 기본 소리 크기(대문 [설정], 261202)로 시작하고, 바꾸면 그 값을 기억한다
+  let mine = null;
+  try { mine = localStorage.getItem("tools_volume"); } catch (e) { /* 저장소 없음 */ }
+  if (mine != null) v.value = mine;
+  else fetch("/volume_default").then(r => r.json()).then(r => { if (r && r.volume != null) { v.value = r.volume; paint(); } }).catch(() => {});
+  v.addEventListener("input", () => { paint(); try { localStorage.setItem("tools_volume", v.value); } catch (e) { /* 저장소 없음 */ } });
+  paint();
 })();

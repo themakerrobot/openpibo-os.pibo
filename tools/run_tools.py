@@ -331,9 +331,22 @@ async def face_import(request: Request):
     return _face_list(ft, False, 'face_err_file')
   return _face_list(ft, True, 'face_imported')
 
+VOLUME_FILE = '/home/pi/.pibo_volume'   # 대문 [설정] 기본 소리 크기(261202) — 없으면 80
+
+def default_volume():
+  try:
+    with open(VOLUME_FILE) as f:
+      return max(0, min(100, int(f.read().strip())))
+  except (OSError, ValueError):
+    return 80
+
+@app.get('/volume_default')
+async def volume_default():
+  return {'volume': default_volume()}
+
 def volume_of(d):
   v = to_num(d.get('volume'), 0, 100) if isinstance(d, dict) else None
-  return 80 if v is None else v
+  return default_volume() if v is None else v
 
 mic_lock = asyncio.Lock()
 
