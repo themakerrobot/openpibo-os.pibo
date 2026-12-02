@@ -184,12 +184,14 @@ def main():
           static_server(folder, None, base + off, ide,
                         routes={'/': 'templates/home.html', '/ide': 'templates/index.html', '/index.html': 'templates/index.html'},
                         info=lambda d=dev: fake_home_info(d),
-                        json_routes={'/examples_list': lambda r=root: fake_examples(r), '/robot_info': lambda d=dev: fake_robot_info(d)})
+                        json_routes={'/examples_list': lambda r=root: fake_examples(r), '/robot_info': lambda d=dev: fake_robot_info(d), '/ui_volume': lambda: {'volume': 80}})
           links.append(('처음 화면', f'http://{host}:{base + off}/'))
           links.append((name, f'http://{host}:{base + off}/ide'))
           continue
         # piBrain 도구 [음성] 듣기 카드(261130) — 미리보기는 마이크가 있는 보드로
-        jr = {'/mic_info': lambda: {'mic': True, 'stt_ready': False}} if app == 'tools' and dev == 'pibrain' else None
+        jr = None
+        if app == 'tools':   # 도구가 처음 묻는 것 — piBrain 마이크, 파이보 기본 소리 크기(261202)
+          jr = {'/mic_info': lambda: {'mic': True, 'stt_ready': False}} if dev == 'pibrain' else {'/volume_default': lambda: {'volume': 80}}
         static_server(folder, 'templates/index.html', base + off, ide, json_routes=jr)
         links.append((name, f'http://{host}:{base + off}/'))
     if os.path.isdir(os.path.join(root, 'docs', 'build')):
