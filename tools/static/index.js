@@ -607,6 +607,7 @@ const getMotions = (socket) => {
       body.appendChild(st3);
     } else {
       body.appendChild(stage); stage.appendChild(img);
+      if (img.dataset.src && !img.getAttribute("src")) img.src = img.dataset.src;   // 예전 사진은 이때만 받는다
     }
     const SLOT3 = { 5: [0, 0], 4: [0, 1], 2: [1, 1], 3: [2, 1], 1: [3, 1], 0: [4, 1], 8: [1, 3], 9: [2, 3], 7: [3, 3], 6: [4, 3] };
     MDOT.forEach(([m, x, y]) => {
