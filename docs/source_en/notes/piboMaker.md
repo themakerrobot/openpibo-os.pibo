@@ -60,7 +60,7 @@ Try piBo's features one at a time, without code. Pick [Motion], [Camera] or [Spe
 ![Tools: Motion](images/tools_motion.jpg)
 
 - **Motion**: type an angle into a motor box around the 3D robot (head on top, the robot's right arm and leg on the left, its left on the right) and press Enter — that motor moves and the next motor is selected.
-  You can also use the slider in the selected box, or press and drag an arm or leg of the 3D robot (drag empty space to turn the view; the buttons below show the front or side).
+  You can also use the slider in the selected box. Drag the 3D view to turn it; the buttons below show the front or side.
   The 3D view shows **the angles sent to the robot** — piBo motors do not report their angle, so a pose moved by hand does not show up.
   Browsers without WebGL show the old photo with numbered dots.
   When the pose is right, press **[Add or update]** at the top to add a row to the table on the right (the time goes up by 0.5 s each time). [Run] plays the table (**[Play on screen]** plays it in 3D only, without the robot);

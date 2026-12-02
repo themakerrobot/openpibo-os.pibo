@@ -25,7 +25,7 @@
 
   function vec(s) { return String(s || "0 0 0").trim().split(/\s+/).map(Number); }
 
-  /* stage: 그림이 들어갈 칸(position:relative). h: { value(m), select(m), drag(m, v), dragEnd(m), status(키 또는 "") } */
+  /* stage: 그림이 들어갈 칸(position:relative). h: { value(m), status(키 또는 "") } */
   function mount(stage, h) {
     var renderer;
     try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return null; }
@@ -53,7 +53,7 @@
     controls.enablePan = false; controls.enableDamping = false;
     controls.minPolarAngle = 0.15; controls.maxPolarAngle = Math.PI / 2 + 0.25;
 
-    var joints = [], byMotor = {}, meshes = [], ready = false, sel = -1, playing = null;
+    var joints = [], ready = false, sel = -1, playing = null;
     var home = { pos: new T.Vector3(), target: new T.Vector3() }, fit = { dist: 1, h: 0.3, c: new T.Vector3() };
     var queued = false;
     function render() {
@@ -104,57 +104,8 @@
       pose(v);
     }
 
-    /* 끌기: 팔·다리를 누르면 그 모터를 고르고, 끌면 각도가 바뀐다. 빈 곳을 끌면 돌려 보기(OrbitControls).
-       부모 칸에서 capture 로 먼저 받아, 관절을 잡았으면 돌려 보기에 넘기지 않는다 */
-    var ray = new T.Raycaster(), ndc = new T.Vector2(), drag = null;
-    function pick(e) {
-      var r = canvas.getBoundingClientRect();
-      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(ndc, camera);
-      var hit = ray.intersectObjects(meshes, false)[0];
-      if (hit) lastHit = hit.point.clone();
-      return hit ? hit.object.userData.motor : undefined;
-    }
-    var lastHit = null;
-    function toScreen(v) {
-      var r = canvas.getBoundingClientRect(), q = v.clone().project(camera);
-      return { x: (q.x + 1) / 2 * r.width, y: (1 - q.y) / 2 * r.height };
-    }
-    /* 끄는 방향: 잡은 점을 그 관절 축으로 +1° 돌렸을 때 화면에서 움직이는 쪽(px/°). 잡은 점이 손을 따라오게 —
-       보는 방향·관절마다 위아래·좌우가 달라도 맞는다. 축이 화면을 향해 거의 안 움직이면(위에서 내려다볼 때 등) 위로 끌기 = + */
-    function dragDir(m, p) {
-      var j = byMotor[m];
-      if (!j || !p) return { x: 0, y: -2 };
-      var o = new T.Vector3().setFromMatrixPosition(j.pivot.matrixWorld);
-      var ax = j.axis.clone().transformDirection(j.pivot.parent.matrixWorld);
-      var p2 = p.clone().sub(o).applyAxisAngle(ax, T.MathUtils.degToRad(1)).add(o);
-      var a = toScreen(p), b = toScreen(p2), d = { x: b.x - a.x, y: b.y - a.y };
-      var n = Math.sqrt(d.x * d.x + d.y * d.y);
-      if (n < 0.5) return { x: 0, y: -2 };
-      if (n < 1) { d.x /= n; d.y /= n; }      // 1px/° 보다 느리면 1px 에 1° 로(작은 움직임에 크게 튀지 않게)
-      return d;
-    }
-    stage.addEventListener("pointerdown", function (e) {
-      if (!ready || playing || e.target !== canvas || (e.button !== undefined && e.button !== 0)) return;
-      var m = pick(e);
-      if (m === undefined) return;
-      e.stopImmediatePropagation(); e.preventDefault();
-      try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ }
-      drag = { m: m, x: e.clientX, y: e.clientY, v0: Number(h.value(m)) || 0, id: e.pointerId, dir: dragDir(m, lastHit) };
-      h.select(m);
-    }, true);
-    canvas.addEventListener("pointermove", function (e) {
-      if (!drag || e.pointerId !== drag.id) { if (!drag && ready && !playing && e.pointerType === "mouse") canvas.style.cursor = pick(e) === undefined ? "" : "grab"; return; }
-      var k = drag.dir, dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      h.drag(drag.m, Math.round(drag.v0 + (dx * k.x + dy * k.y) / (k.x * k.x + k.y * k.y)));
-    });
-    function end(e) {
-      if (!drag || (e && e.pointerId !== drag.id)) return;
-      var m = drag.m; drag = null;
-      h.dragEnd(m);
-    }
-    canvas.addEventListener("pointerup", end);
-    canvas.addEventListener("pointercancel", end);
+    /* 3D 를 끌면 돌려 보기만 한다(OrbitControls). 팔·다리를 끌어 각도를 바꾸는 것은 넣었다가 뺐다(261202, 사용자 — 헷갈린다).
+       각도는 둘레 모터 칸에서만 바꾼다 */
     canvas.style.touchAction = "none";
 
     /* [화면에서 재생]: 표의 줄을 시간대로 따라간다. 로봇과 같이 '지금 자세 → 첫 줄(그 시간까지) → …' 로 곧게 잇는다 */
@@ -211,7 +162,7 @@
           loads.push(geos[file].then(function (geo) {
             var mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ color: cols[ma && ma.getAttribute("name")] || 0xffffff, roughness: 0.55 }));
             mesh.scale.set(sc[0], sc[1], sc[2]); mesh.position.set(xyz[0], xyz[1], xyz[2]);
-            g.add(mesh); g.userData.own.push(mesh); meshes.push(mesh);
+            g.add(mesh); g.userData.own.push(mesh);
           }));
         });
       });
@@ -224,13 +175,12 @@
         var motor = JOINT[j.getAttribute("name")];
         if (motor === undefined) return;
         var jj = { pivot: pivot, child: child, motor: motor, axis: new T.Vector3().fromArray(vec(j.querySelector("axis").getAttribute("xyz"))).normalize(), own: child.userData.own };
-        joints.push(jj); byMotor[motor] = jj;
+        joints.push(jj);
       });
       var base = xml.querySelector("robot > link");
       root.add(links[base.getAttribute("name")]);
       return Promise.all(loads).then(function () {
-        // 메시마다 어느 모터 몫인지(끌기용) — 그 링크에서 가장 가까운 위 관절
-        joints.forEach(function (j) { j.own.forEach(function (m) { m.userData.motor = j.motor; m.material = m.material.clone(); }); });
+        joints.forEach(function (j) { j.own.forEach(function (m) { m.material = m.material.clone(); }); });   // 고른 모터만 파랗게 칠하려고 따로
         root.updateMatrixWorld(true);
         var box = new T.Box3().setFromObject(root), c = box.getCenter(new T.Vector3());
         root.position.y -= box.min.y;

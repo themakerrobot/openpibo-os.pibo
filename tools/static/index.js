@@ -720,18 +720,8 @@ const getMotions = (socket) => {
     };
     const focusDot = (m) => { const i = ins[m]; i.focus(); i.select(); };
     if (use3d) {
-      // 3D 의 팔·다리를 끌면 그 모터 각도가 바뀐다(2px 에 1°). 보내기는 150ms 모아서, 놓으면 바로
-      let dragTimer = 0;
       view3d = window.PiboMotion3D.mount(st3, {
         value: (m) => cur(m),
-        select: (m) => { if (document.activeElement && document.activeElement.blur && body.contains(document.activeElement)) document.activeElement.blur(); select(m); },
-        drag: (m, v) => {
-          const [lo, hi] = lim(m); v = Math.max(lo, Math.min(hi, v));
-          if (v === cur(m)) return;
-          store(m, v); if (m === sel) mpRange.value = v;
-          clearTimeout(dragTimer); dragTimer = setTimeout(() => socket.emit("set_motor", { idx: m, pos: cur(m) }), 150);
-        },
-        dragEnd: (m) => { clearTimeout(dragTimer); socket.emit("set_motor", { idx: m, pos: cur(m) }); },
         status: (k) => { const e = st3.querySelector(".m3stage__msg"); if (k) e.dataset.key = k; else delete e.dataset.key; e.textContent = k ? t(k) : ""; e.hidden = !k; },
       });
       if (!view3d) st3.querySelector(".m3stage__msg").hidden = false;
