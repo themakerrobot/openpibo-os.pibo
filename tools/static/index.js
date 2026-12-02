@@ -785,7 +785,7 @@ const getMotions = (socket) => {
     if (use3d) {
       const p3 = document.createElement("button");
       p3.type = "button"; p3.id = "m3_play_bt"; p3.className = "btn-teal"; p3.dataset.tkey = "m3_play";   // 좁은 폭엔 아이콘만 — title
-      p3.innerHTML = `<i class="fa-solid fa-cube"></i><span data-key="m3_play"></span>`;
+      p3.innerHTML = `<i class="fa-solid fa-cube"></i> <span data-key="m3_play"></span>`;   // 띄어쓰기 — [실행]·[정지] 와 같은 간격
       document.getElementById("stop_frame_bt").after(p3);
       const mark = (on) => {
         p3.querySelector("i").className = on ? "fa-solid fa-stop" : "fa-solid fa-cube";
