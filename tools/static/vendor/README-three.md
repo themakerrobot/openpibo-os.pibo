@@ -7,13 +7,13 @@ r160 은 WebGL1 을 지원하는 마지막 판이다(r163 에서 뺐다) — iPa
 ```bash
 npm i three@0.160.0 esbuild@0.24.0
 cat > entry.js <<'JS'
-import { Scene, PerspectiveCamera, WebGLRenderer, Group, Mesh, MeshStandardMaterial, Color, Vector3, Vector2,
-  HemisphereLight, DirectionalLight, GridHelper, Box3, MathUtils, Raycaster } from 'three';
+import { Scene, PerspectiveCamera, WebGLRenderer, Group, Mesh, MeshStandardMaterial, Color, Vector3,
+  HemisphereLight, DirectionalLight, GridHelper, Box3, MathUtils } from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-window.PIBO3 = { Scene, PerspectiveCamera, WebGLRenderer, Group, Mesh, MeshStandardMaterial, Color, Vector3, Vector2,
-  HemisphereLight, DirectionalLight, GridHelper, Box3, MathUtils, Raycaster, STLLoader, OrbitControls, toCreasedNormals, REVISION: '160' };
+window.PIBO3 = { Scene, PerspectiveCamera, WebGLRenderer, Group, Mesh, MeshStandardMaterial, Color, Vector3,
+  HemisphereLight, DirectionalLight, GridHelper, Box3, MathUtils, STLLoader, OrbitControls, toCreasedNormals, REVISION: '160' };
 JS
 npx esbuild entry.js --bundle --minify --format=iife --target=es2017,safari14,chrome88,firefox78 --legal-comments=none --outfile=three-pibo.min.js
 ```
