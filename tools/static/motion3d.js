@@ -10,8 +10,9 @@
   // URDF 관절 이름 → 모터 번호(pibo.urdf 의 주석과 같다)
   var JOINT = { head_pan_joint: 4, head_tilt_joint: 5, shoulder_l_joint: 8, elbow_l_joint: 9, shoulder_r_joint: 2, elbow_r_joint: 3,
                 hip_l_joint: 7, ankle_l_joint: 6, hip_r_joint: 1, ankle_r_joint: 0 };
-  // 끌 때 쓰는 손 방향: 세로 축(z)으로 도는 관절은 좌우로, 나머지는 위아래로 끈다
-  var SIDEWAYS = { 4: 1, 1: 1, 7: 1 };
+  // 0 자리 보정(도): STL 은 팔을 내린 모양인데 실제 로봇 어깨 0° 는 '앞으로 나란히'다(261202 사용자 확인).
+  // 방향(+/−)은 URDF 축 그대로 맞다(사용자). 그래서 처음 자세(M2 −80 · M8 80)가 팔을 내린 모양이 된다
+  var ZERO = { 2: 90, 8: -90 };
   var HILITE = 0x2f72d6;
 
   function supported() {
@@ -93,7 +94,7 @@
       joints.forEach(function (j) {
         var v = vals[j.motor];
         if (v === undefined || v === null || isNaN(v)) return;
-        j.pivot.quaternion.setFromAxisAngle(j.axis, T.MathUtils.degToRad(Number(v)));
+        j.pivot.quaternion.setFromAxisAngle(j.axis, T.MathUtils.degToRad(Number(v) + (ZERO[j.motor] || 0)));
       });
       render();
     }
@@ -111,7 +112,27 @@
       ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, camera);
       var hit = ray.intersectObjects(meshes, false)[0];
+      if (hit) lastHit = hit.point.clone();
       return hit ? hit.object.userData.motor : undefined;
+    }
+    var lastHit = null;
+    function toScreen(v) {
+      var r = canvas.getBoundingClientRect(), q = v.clone().project(camera);
+      return { x: (q.x + 1) / 2 * r.width, y: (1 - q.y) / 2 * r.height };
+    }
+    /* 끄는 방향: 잡은 점을 그 관절 축으로 +1° 돌렸을 때 화면에서 움직이는 쪽(px/°). 잡은 점이 손을 따라오게 —
+       보는 방향·관절마다 위아래·좌우가 달라도 맞는다. 축이 화면을 향해 거의 안 움직이면(위에서 내려다볼 때 등) 위로 끌기 = + */
+    function dragDir(m, p) {
+      var j = byMotor[m];
+      if (!j || !p) return { x: 0, y: -2 };
+      var o = new T.Vector3().setFromMatrixPosition(j.pivot.matrixWorld);
+      var ax = j.axis.clone().transformDirection(j.pivot.parent.matrixWorld);
+      var p2 = p.clone().sub(o).applyAxisAngle(ax, T.MathUtils.degToRad(1)).add(o);
+      var a = toScreen(p), b = toScreen(p2), d = { x: b.x - a.x, y: b.y - a.y };
+      var n = Math.sqrt(d.x * d.x + d.y * d.y);
+      if (n < 0.5) return { x: 0, y: -2 };
+      if (n < 1) { d.x /= n; d.y /= n; }      // 1px/° 보다 느리면 1px 에 1° 로(작은 움직임에 크게 튀지 않게)
+      return d;
     }
     stage.addEventListener("pointerdown", function (e) {
       if (!ready || playing || e.target !== canvas || (e.button !== undefined && e.button !== 0)) return;
@@ -119,13 +140,13 @@
       if (m === undefined) return;
       e.stopImmediatePropagation(); e.preventDefault();
       try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ }
-      drag = { m: m, x: e.clientX, y: e.clientY, v0: Number(h.value(m)) || 0, id: e.pointerId };
+      drag = { m: m, x: e.clientX, y: e.clientY, v0: Number(h.value(m)) || 0, id: e.pointerId, dir: dragDir(m, lastHit) };
       h.select(m);
     }, true);
     canvas.addEventListener("pointermove", function (e) {
       if (!drag || e.pointerId !== drag.id) { if (!drag && ready && !playing && e.pointerType === "mouse") canvas.style.cursor = pick(e) === undefined ? "" : "grab"; return; }
-      var d = SIDEWAYS[drag.m] ? (e.clientX - drag.x) : (drag.y - e.clientY);
-      h.drag(drag.m, Math.round(drag.v0 + d * 0.5));     // 2px 에 1°
+      var k = drag.dir, dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      h.drag(drag.m, Math.round(drag.v0 + (dx * k.x + dy * k.y) / (k.x * k.x + k.y * k.y)));
     });
     function end(e) {
       if (!drag || (e && e.pointerId !== drag.id)) return;
