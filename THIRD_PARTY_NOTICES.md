@@ -13,6 +13,7 @@ in each file are kept as they are.
 | @blockly/toolbox-search 1.2.11 | `ide/static/v2/vendor/toolbox-search.js` (`toolbox-search.LICENSE`) | Apache-2.0 |
 | @blockly/field-bitmap | `ide/static/field-bitmap.js` | Apache-2.0 |
 | CodeMirror 5.61.0 (+ `python.js`, `comment.js` addons) | `ide/static/codemirror.min.js` `codemirror.css` `python.js` `comment.js` | MIT |
+| three.js r160 (+ STLLoader, OrbitControls, BufferGeometryUtils) | `tools/static/vendor/three-pibo.min.js` (`LICENSE-three.txt`, 묶는 법 `README-three.md`) — 도구 [동작] 3D 화면 | MIT |
 | jQuery 3.7.1 | `ide/static/`, `tools/static/` `jquery-3.7.1.min.js` | MIT |
 | Socket.IO client 4.x | `*/static/socket.io.min.js` | MIT |
 | Font Awesome Free 6.2.0 | `*/static/all.min.css`, `ide/webfonts/`, `docs/source/_templates/base.html`(도움말 상단바 아이콘 6개를 SVG 로 옮김) | Icons CC BY 4.0, Fonts SIL OFL 1.1, Code MIT |
