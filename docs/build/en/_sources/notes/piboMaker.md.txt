@@ -68,8 +68,8 @@ Try piBo's features one at a time, without code. Pick [Motion], [Camera] or [Spe
 
 ![Tools: Camera](images/tools_vision.jpg)
 
-- **Camera**: apply vision features (grayscale, edges, cartoon, QR code, face analysis, object detection, hand gestures, pose, markers…)
-  to piBo's camera view. The result also appears as text under [Result].
+- **Camera**: apply vision features to piBo's camera view. They come in two groups — **Vision** (grayscale, edges, soften, cartoon, sketch, sharpen: change the picture by fixed rules)
+  and **Recognition** (QR code, face analysis, face direction / distance, objects, hand gestures, pose, markers, Face ID: AI finds what is in the picture), the same as the [Vision] and [Recognition] block categories. The result also appears as text under [Result].
   **Face ID** recognizes faces you have named and [Registered] (programs can use them too, with the `Load the face dictionary from code facedb` block).
   If a USB camera is plugged in, switch between the **piBo camera and USB cameras** in the picker above the camera view (any USB camera that supports V4L2)
 
