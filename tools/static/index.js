@@ -259,7 +259,17 @@ const getVisions = (socket) => {
     document.getElementById("article_vision").dataset.func = v;
     vTiles.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v ? "true" : "false"));
   };
+  // 두 묶음(261203): [시각] 사진을 정해진 규칙대로 바꾸기 / [인식] AI가 사진 속에서 무엇인지 알아내기 — 코딩 툴박스의 분류와 같다.
+  // 순서는 select 의 option 순서(앞 7개가 시각). 새 기능을 넣으면 V_GROUP 에도 넣을 것
+  const V_GROUP = { camera: "vision", grayscale: "vision", canny: "vision", edgePreservingFilter: "vision", cartoon: "vision", sketch_rgb: "vision", detail: "vision" };
+  let vLastGroup = "";
   $("#v_func_type option").each(function () {
+    const g = V_GROUP[this.value] || "recognition";
+    if (g !== vLastGroup) {
+      const h = document.createElement("div"); h.className = `v-group v-group--${g}`;
+      h.innerHTML = `<i></i><span data-key="v_group_${g}"></span><small data-key="v_group_${g}_d"></small>`;
+      vTiles.appendChild(h); vLastGroup = g;
+    }
     const b = document.createElement("button");
     b.type = "button"; b.className = "v-tile"; b.dataset.v = this.value;
     b.innerHTML = `<i class="fa-solid fa-${V_ICON[this.value] || "eye"}"></i><span data-key="${this.dataset.key}"></span>`;

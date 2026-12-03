@@ -39,7 +39,7 @@ const translations = {
   v_detail:               { ko: "선명하게",     en: "Sharpen" },
   v_qr:                   { ko: "QR 코드",      en: "QR code" },
   v_face:                 { ko: "얼굴 분석",    en: "Face analysis" },
-  v_face_landmark:        { ko: "얼굴 특징점",  en: "Face landmarks" },
+  v_face_landmark:        { ko: "얼굴 방향·거리", en: "Face direction / distance" },   // 261203: 실제로 보여 주는 것(cm·방향)과 블록 이름에 맞춤
   v_object:               { ko: "사물 인식",    en: "Object detection" },
   v_hand:                 { ko: "손동작 인식",  en: "Hand gesture" },
   v_pose:                 { ko: "포즈 인식",    en: "Pose detection" },
@@ -212,6 +212,11 @@ const translations = {
   m3_play_empty: { ko: "표가 비어 있어요. 자세를 [추가·수정]으로 넣은 뒤 재생해 보세요.", en: "The table is empty. Add poses with [Add or update], then play." },
   m3_loading:    { ko: "3D 준비 중…", en: "Loading 3D…" },
   m3_fail:       { ko: "3D 화면을 불러오지 못했어요. 칸에 숫자를 넣으면 로봇은 그대로 움직여요.", en: "Could not load the 3D view. Typing numbers in the boxes still moves the robot." },
+  // 도구 [카메라] 기능 두 묶음(261203) — 코딩 툴박스의 [시각]·[인식] 분류와 같은 이름
+  v_group_vision:        { ko: "시각", en: "Vision" },
+  v_group_vision_d:      { ko: "사진을 정해진 규칙대로 바꿔요", en: "Change the picture by fixed rules" },
+  v_group_recognition:   { ko: "인식", en: "Recognition" },
+  v_group_recognition_d: { ko: "AI가 사진 속에서 무엇인지 알아내요", en: "AI finds what is in the picture" },
 };
 
 // 키 → 현재 언어 문자열. 모르는 키(일반 문자열)는 그대로 반환.
