@@ -111,3 +111,13 @@ body.pb-v2 #article_motion #m3_play_bt > i { color: inherit; }
 /* 처음 그릴 때 예전 사진이 깜빡이지 않게(261202): 템플릿의 사진은 index.js 가 자리를 정하기 전까지 숨긴다.
    3D 를 못 쓰면 index.js 가 사진을 .mstage 안으로 옮기므로(아래 선택자에서 빠져) 그때 보인다 */
 body.pb-v2 #article_motion > .pibo-section > img { visibility: hidden; }
+
+/* 터치 크기(261203 — 키트 '터치 크기' 절): 보기 버튼 40, 모터 숫자칸은 칸 크기 그대로 손가락 칸만 40, 레인지 28, 눈금 글자 12 */
+@media (pointer: coarse) {
+  body.pb-v2 #article_motion .m3views > button { width: 40px; height: 40px; min-height: 40px; }
+  body.pb-v2 #article_motion .m3card__val { position: relative; }
+  body.pb-v2 #article_motion .m3card__val::after { content: ''; position: absolute; left: -4px; right: -4px; top: -6px; bottom: -6px; }
+  body.pb-v2 #article_motion .m3card__val > input { min-height: 0; min-width: 0; }
+  body.pb-v2 #article_motion .m3card .mslide > input[type="range"] { height: 28px; }
+  body.pb-v2 #article_motion .m3card__ticks { font-size: 12px; }
+}
