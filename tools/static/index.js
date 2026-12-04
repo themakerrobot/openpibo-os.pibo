@@ -700,7 +700,7 @@ const getMotions = (socket) => {
       $(`#m${m}_value`).val(v); $(`#m${m}_range`).val(v);
       if (document.activeElement !== ins[m]) ins[m].value = v;
       gauge(m);
-      if (view3d) view3d.pose();
+      if (view3d) { view3d.release(); view3d.pose(); }
     };
     const setVal = (v) => { store(sel, v); mpRange.value = v; ins[sel].value = v; };
     const send = (now) => {                       // [±] 를 빠르게 눌러도 서보 명령은 모아서 한 번
@@ -805,14 +805,25 @@ const getMotions = (socket) => {
         p3.setAttribute("aria-pressed", on ? "true" : "false");
         p3.dataset.tkey = p3.querySelector("span").dataset.key; p3.title = t(p3.dataset.tkey); p3.setAttribute("aria-label", p3.title);
       };
+      const cycles = () => Math.max(1, Math.min(20, Number(document.getElementById("play_cycle_val").value) || 1));
       p3.addEventListener("click", () => {
         if (!view3d || !view3d.ready()) return;
-        if (view3d.playing()) { view3d.stop(); return; }
+        if (view3d.playing() === "screen") { view3d.stop(); return; }
         if (!frameData.length) { alert_popup(t("m3_play_empty")); return; }
-        const n = Math.max(1, Math.min(20, Number(document.getElementById("play_cycle_val").value) || 1));
         mark(true);
-        view3d.play(frameData, n, () => mark(false));
+        view3d.play(frameData, cycles(), () => mark(false), "screen");
       });
+      /* [실행]: 로봇에 보내면서 3D 도 같은 시간표로 움직인다(261204, 사용자 — 전엔 [화면에서 재생]으로만 움직였다).
+         로봇이 연결돼 있을 때만(아니면 로봇은 안 움직인다). [정지]면 지금 가고 있는 줄까지 그리고 멈춘다 */
+      document.getElementById("play_frame_bt").addEventListener("click", () => {
+        if (!view3d || !view3d.ready() || !robotOn || !frameData.length) return;
+        mark(false);
+        view3d.play(frameData, cycles(), null, "robot");
+      });
+      document.getElementById("stop_frame_bt").addEventListener("click", () => { if (view3d) view3d.stopRobot(); });
+      // 로봇 자세를 바꾸는 단추를 누르면 [실행] 끝 자세 붙잡기를 놓는다
+      document.getElementById("init_bt").addEventListener("click", () => { if (view3d) view3d.release(); });
+      document.querySelector("#motor_table > tbody").addEventListener("click", () => { if (view3d) view3d.release(); });
     }
     const mhead = document.createElement("div"); mhead.className = "mhead";
     mhead.prepend(document.getElementById("init_bt"));

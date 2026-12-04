@@ -91,45 +91,75 @@
       });
       render();
     }
+    function curValues() { var v = {}; for (var m = 0; m < 10; m++) v[m] = h.value(m); return v; }
     function poseFromValues() {
       if (playing) return;
-      var v = {}; for (var m = 0; m < 10; m++) v[m] = h.value(m);
+      var v = curValues();
+      if (held) {                  // [실행]이 끝난 자세를 그대로 보여 주는 중 — 모터 칸 값이 바뀌거나 release() 면 놓는다
+        var same = true;
+        for (var m = 0; m < 10; m++) if (String(v[m]) !== String(held[m])) same = false;
+        if (same) return;
+        held = null;
+      }
       pose(v);
     }
+    var held = null;
 
     /* 3D 를 끌면 돌려 보기만 한다(OrbitControls). 팔·다리를 끌어 각도를 바꾸는 것은 넣었다가 뺐다(261202, 사용자 — 헷갈린다).
        각도는 둘레 모터 칸에서만 바꾼다 */
     canvas.style.touchAction = "none";
 
-    /* [화면에서 재생]: 표의 줄을 시간대로 따라간다. 로봇과 같이 '지금 자세 → 첫 줄(그 시간까지) → …' 로 곧게 잇는다 */
-    function play(frames, cycles, done) {
-      stop(true);
+    /* 표를 시간대로 따라 그린다. mode:
+         'screen' — [화면에서 재생]: 지금 자세 → 첫 줄(그 시간까지) → … 로 곧게 잇고, 끝나면 0.8초 뒤 지금 자세로
+         'robot'  — [실행]: 로봇(openpibo Motion.set_motion_raw)과 같은 시간표. 0초 줄이 있으면 1초 동안 그 자세로, 없으면 1초 그대로,
+                    그 뒤 줄마다 1초 + 그 시간. [반복]은 마지막 줄 시간만큼씩(0초 줄은 처음 한 번만). 끝나면 끝 자세를 그대로 둔다
+                    (로봇도 거기 서 있다 — 모터 칸을 바꾸거나 [처음 자세]·표 줄을 누르면 놓는다) */
+    function play(frames, cycles, done, mode) {
+      stop(true); held = null;
+      mode = mode || "screen";
       if (!ready || !frames || !frames.length) { if (done) done(); return; }
       var from = {}; for (var m = 0; m < 10; m++) from[m] = Number(h.value(m)) || 0;
-      var keys = [{ t: 0, d: from }];
-      var span = frames[frames.length - 1].seq;
+      var keys = [{ t: 0, d: from }], pos = frames, base = 0;
+      if (mode === "robot") {
+        if (Number(frames[0].seq) === 0) { keys.push({ t: 1000, d: frames[0].d }); pos = frames.slice(1); }
+        else keys.push({ t: 1000, d: from });
+        base = 1000;
+      }
+      var span = pos.length ? Number(pos[pos.length - 1].seq) : 0;
       for (var c = 0; c < Math.max(1, cycles || 1); c++) {
-        frames.forEach(function (f) { keys.push({ t: c * span + Number(f.seq), d: f.d }); });
+        pos.forEach(function (f) { keys.push({ t: base + c * span + Number(f.seq), d: f.d }); });
         if (span <= 0) break;
       }
       var total = keys[keys.length - 1].t, t0 = performance.now();
-      playing = { done: done, raf: 0, hold: 0 };
+      playing = { done: done, raf: 0, hold: 0, mode: mode, until: total, last: keys[keys.length - 1].d };
       function step(now) {
-        var t = now - t0, i = 1;
+        var t = Math.min(now - t0, playing.until), i = 1;
         while (i < keys.length - 1 && keys[i].t < t) i++;
         var a = keys[i - 1], b = keys[i], k = b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 1, v = {};
         for (var mm = 0; mm < 10; mm++) v[mm] = Number(a.d[mm]) + (Number(b.d[mm]) - Number(a.d[mm])) * k;
         pose(v);
-        if (t < total) playing.raf = requestAnimationFrame(step);
+        if (t < playing.until) { playing.raf = requestAnimationFrame(step); return; }
+        playing.last = v;
+        if (mode === "robot") stop(false, true);
         else playing.hold = setTimeout(function () { stop(); }, 800);   // 끝 자세를 잠깐 보여 준 뒤 지금 자세로
       }
+      playing.keys = keys; playing.t0 = t0;
       playing.raf = requestAnimationFrame(step);
     }
-    function stop(quiet) {
+    /* [정지]: 로봇은 지금 가고 있는 줄까지는 마저 간다(set_motors 에 시간을 준 명령이 이미 나갔고, 멈춤은 다음 줄부터 본다).
+       그래서 'robot' 이면 그 줄 시간까지 그린 뒤 멈춘다 */
+    function stopRobot() {
+      if (!playing || playing.mode !== "robot") return;
+      var t = performance.now() - playing.t0, ks = playing.keys, i = 1;
+      while (i < ks.length - 1 && ks[i].t < t) i++;
+      playing.until = Math.min(playing.until, ks[i].t);
+    }
+    function stop(quiet, keep) {
       if (!playing) return;
       var p = playing; playing = null;
       cancelAnimationFrame(p.raf); clearTimeout(p.hold);
-      poseFromValues();
+      if (keep) { held = curValues(); pose(p.last); }   // 끝 자세 그대로(모터 칸 값이 바뀌면 놓는다)
+      else poseFromValues();
       if (p.done && !quiet) p.done();
     }
 
@@ -196,7 +226,9 @@
       view: view,
       play: play,
       stop: function () { stop(); },
-      playing: function () { return !!playing; },
+      stopRobot: stopRobot,
+      release: function () { if (held) { held = null; poseFromValues(); } },
+      playing: function () { return playing ? playing.mode : ""; },
       resize: size
     };
   }
