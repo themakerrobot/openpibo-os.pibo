@@ -11,8 +11,8 @@
 
     <!-- <link rel="manifest" href="../static/manifest.json" /> -->
     <link rel="stylesheet" href="../static/all.min.css?ver=240110v1" type="text/css" />
-    <link rel="stylesheet" href="../static/index.css?ver=261201v2" />
-  <link rel="stylesheet" href="../static/pibo-ui.css?ver=261203v2" />
+    <link rel="stylesheet" href="../static/index.css?ver=261204v1" />
+  <link rel="stylesheet" href="../static/pibo-ui.css?ver=261204v1" />
     <link rel="stylesheet" href="../static/simulator.css?ver=261124v1" />
     <link rel="stylesheet" href="../static/motion3d.css?ver=261203v1" />
     <link rel="shortcut icon" href="../static/icon.png?ver=261124v1" type="image/png" />
@@ -550,10 +550,6 @@
                 <h3 class="mark" data-key="speak"></h3>
                 <div class="s-status" id="s_tts_status" role="status"></div>
               </div>
-              <div class="speech-input-group">
-                <span class="label" data-key="volume"></span><span class="pb-sep">:</span>
-                <input type="range" id="volume" min="0" max="100" step="10" value="80" data-aria-key="volume" /><output class="s-vol-val" id="volume_val" for="volume">80</output>
-              </div>
               <div class="speech-input-group s-voice-row">
                 <span class="label" data-key="voice_type"></span><span class="pb-sep">:</span>
                 <select name="s_voice_type">
@@ -641,7 +637,7 @@
   <script src="../static/pibo-ui.js?ver=261203v2"></script>
   <script src="../static/vendor/three-pibo.min.js?ver=r160b"></script>
   <script src="../static/motion3d.js?ver=261204v1"></script>
-  <script src="../static/index.js?ver=261204v1"></script>
+  <script src="../static/index.js?ver=261204v2"></script>
   <script>/* [동작] 표가 비면 안내를 보인다(pibo-ui.css 의 .motion-table-wrap[data-empty]). :has() 를 안 쓰려고 tbody 를 지켜본다 */
   (function () { var tb = document.querySelector('#motor_table > tbody'), wrap = tb && tb.closest('.motion-table-wrap');
     if (!tb || !wrap || !window.MutationObserver) return;

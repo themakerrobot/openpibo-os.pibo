@@ -1292,8 +1292,7 @@ const getSpeech = (socket) => {
     socket.emit("tts", {
       text: string,
       voice_type: $("select[name=s_voice_type]").val(),
-      volume: Number($("#volume").val()),
-    });
+    });   // 소리 크기는 서버가 대문 [설정] 기본 소리 크기로(261204 — 도구 안 막대는 뺐다)
   }
   $("#s_tts_bt").on("click", speak);
   // Enter 로 말하기(Shift+Enter 는 줄바꿈). 한글 입력기 조합 중의 Enter 는 넘긴다
@@ -1375,14 +1374,11 @@ const getSpeech = (socket) => {
     $("#mic_status").html(`<i class='fa-solid fa-fade'>${t("recording")}</i>`);
     $("#stt_bt").prop("disabled", true);
     micIndicator(val);
-    socket.emit("mic", {
-      time: val,
-      volume: Number($("#volume").val()),
-    });
+    socket.emit("mic", { time: val });
   });
 
   $("#mic_replay_bt").on("click", function () {
-    socket.emit("mic_replay", { volume: Number($("#volume").val()) });
+    socket.emit("mic_replay", {});
   });
 
   // 음성 인식(261027) — [말해 보기] → 서버가 모델을 처음 한 번 올리고(stt_state loading) 듣는다(listening).
@@ -1550,16 +1546,3 @@ PiboUI.watchSocket(socket, {
   })
 });
 
-/* 음량 막대 옆 숫자(261130) */
-(function () {
-  const v = document.getElementById("volume"), o = document.getElementById("volume_val");
-  if (!v || !o) return;
-  const paint = () => { o.textContent = v.value; };
-  // 여기서 바꾼 적이 없으면 로봇 기본 소리 크기(대문 [설정], 261202)로 시작하고, 바꾸면 그 값을 기억한다
-  let mine = null;
-  try { mine = localStorage.getItem("tools_volume"); } catch (e) { /* 저장소 없음 */ }
-  if (mine != null) v.value = mine;
-  else fetch("/volume_default").then(r => r.json()).then(r => { if (r && r.volume != null) { v.value = r.volume; paint(); } }).catch(() => {});
-  v.addEventListener("input", () => { paint(); try { localStorage.setItem("tools_volume", v.value); } catch (e) { /* 저장소 없음 */ } });
-  paint();
-})();

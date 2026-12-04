@@ -922,6 +922,3 @@ main > div.content.pb-pane {
 body.pb-v2 .s-title-row { display: flex; align-items: baseline; gap: 12px; }
 body.pb-v2 .s-title-row .s-status { margin: 0 0 0 auto; min-height: 0; font-size: var(--fs-xs, 12px); color: var(--v2-ink-3); text-align: right; }
 body.pb-v2 .s-title-row .s-status:empty { display: none; }
-body.pb-v2 #volume { width: 220px !important; max-width: 100%; flex: none; vertical-align: middle; }
-.s-vol-val { display: inline-block; min-width: 40px; margin-left: 8px; font-weight: 700; color: var(--v2-ink); font-variant-numeric: tabular-nums; }
-.s-vol-val::after { content: "%"; margin-left: 1px; font-weight: 400; color: var(--v2-ink-3); }
