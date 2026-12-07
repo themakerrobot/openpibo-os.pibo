@@ -17,6 +17,7 @@ chat/static/chat.js
 chat/static/pibo-ui.css
 chat/static/pibo-ui.js
 chat/tools.py
+chat/safety.py
 classifier/static/check.html
 classifier/static/index.css
 classifier/static/pibo-ui.css
