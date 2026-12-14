@@ -184,7 +184,7 @@ def main():
           static_server(folder, None, base + off, ide,
                         routes={'/': 'templates/home.html', '/ide': 'templates/index.html', '/index.html': 'templates/index.html'},
                         info=lambda d=dev: fake_home_info(d),
-                        json_routes={'/examples_list': lambda r=root: fake_examples(r), '/robot_info': lambda d=dev: fake_robot_info(d), '/ui_volume': lambda: {'volume': 80}})
+                        json_routes={'/examples_list': lambda r=root: fake_examples(r), '/file_index': lambda: [{'path': '/home/pi/code/' + n, 'mtime': int(time.time()) - i * 3600} for i, n in enumerate(['hand.py', '손동작.json', 'face_hello.py', '숙제/불빛놀이.json', 'happy_dance.json'])], '/robot_info': lambda d=dev: fake_robot_info(d), '/ui_volume': lambda: {'volume': 80}})
           links.append(('처음 화면', f'http://{host}:{base + off}/'))
           links.append((name, f'http://{host}:{base + off}/ide'))
           continue
