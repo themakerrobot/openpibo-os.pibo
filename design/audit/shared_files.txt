@@ -136,3 +136,4 @@ test/requirements.sphnix.txt
 test/requirements.tf.txt
 tools/static/pibo-ui.css
 tools/static/pibo-ui.js
+ide/static/v2/devmode.js
