@@ -500,6 +500,8 @@ git push origin YYMMDDv1-gl
 
 재클론이 가장 확실하다 (shallow fetch 꼬임 없음).
 
+**붙여 넣어 돌리는 명령에 `"!!"` 를 쓰지 말 것(261214 기기)** — 대화형 bash 는 큰따옴표 안의 `!!` 를 바로 앞 명령으로 바꾼다(history expansion). 안내 글은 작은따옴표로. **`sudo` 에 `<(…)` 를 넘기지 말 것** — sudo 가 fd 를 닫아 `/dev/fd/63: No such file or directory`. 파이프(`… | sudo sha256sum -c -`)로
+
 > **⚠️ AP 모드에서는 인터넷이 없다.** `booting.py` 는 유선·무선 IP가 없을 때만 AP를 켜므로,
 > AP로 접속했다는 건 업링크가 끊겨 있다는 뜻이다. 이 상태에서 `git clone` 은 반드시 실패한다.
 > **기존 작업본을 먼저 지우면 기기가 통째로 죽는다** — 링크가 깨져 `ide.service` ·
@@ -511,7 +513,7 @@ git push origin YYMMDDv1-gl
 
 ```bash
 # 0) 인터넷 확인 — 실패하면 여기서 멈춘다
-ping -c2 -W3 github.com || echo "!! 인터넷 없음 (AP 모드?). WiFi/유선 연결 후 다시 시작"
+ping -c2 -W3 github.com || echo '[중단] 인터넷 없음 (AP 모드?). WiFi/유선 연결 후 다시 시작'
 
 # 1) 새 위치에 먼저 받는다. 실패해도 기존 작업본은 그대로다
 cd /home/pi
@@ -549,7 +551,7 @@ sudo rm -rf /home/pi/.openpibo-os.old
 
 ```bash
 B=main      # 영문판 시험이면 B=global
-ping -c2 -W3 github.com || echo "!! 인터넷 없음 (AP 모드?). WiFi/유선 연결 후 다시 시작"
+ping -c2 -W3 github.com || echo '[중단] 인터넷 없음 (AP 모드?). WiFi/유선 연결 후 다시 시작'
 cd /home/pi && sudo rm -rf /home/pi/.openpibo-os.new
 git clone --depth 1 --branch $B https://github.com/themakerrobot/openpibo-os.pibo.git .openpibo-os.new
 git -C /home/pi/.openpibo-os.new log --oneline -1            # 받은 커밋 확인
