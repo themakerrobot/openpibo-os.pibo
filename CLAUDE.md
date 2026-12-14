@@ -50,6 +50,7 @@ Pibo 로봇 OS. Raspberry Pi(`pi` 유저, `/home/pi/openpibo-os`)에서 서비�
 
 ## 태그
 
+- **태그 명령은 사람 PC 의 `~/tagwork/openpibo-os.pibo` · `~/tagwork/openpibo-os.pibrain` 에서 찍는다(사용자 — 여러 번 말함).** 태그 명령을 줄 때 늘 `cd ~/tagwork/<리포>` 로 시작할 것(`~/openpibo-os.*` 아님)
 - **태그 전에는 반드시 `AUDIT.md` 전수 조사부터(261120, 사용자).** S·B·M 항목이 FAIL 0 이 된 뒤에 태그 명령을 준다. 고친 게 있으면 push·`main`·`global` merge 까지 끝내고 다시 돌려 0 을 본다
 - 국내 `YYMMDDv1`, 영문 `YYMMDDv1-gl` (예: `260930v7`, `260930v7-gl`)
   - 260930v6 까지 영문판 태그는 `-ph` 였다(`260915v1-ph` 등). 기기 버전 `piBo_…-ph` 도 소스 링크가 그대로 읽는다
