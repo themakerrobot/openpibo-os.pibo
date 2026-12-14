@@ -63,7 +63,8 @@ def fake_robot_info(dev):
           'disk': {'total': 31 * 2**30, 'used': 12 * 2**30, 'free': 19 * 2**30},
           'models': [{'name': 'llm/general.gguf', 'value': 'gemma-3-1b-it-Q4_K_M'},
                      {'name': 'llm/themaker-ko.gguf', 'value': 'themaker-ko-v31-0.8b-Q4_K_M'},
-                     {'name': 'llm/themaker-en.gguf', 'value': 'themaker-en-v31-0.8b-Q4_K_M'}]}
+                     {'name': 'llm/themaker-en.gguf', 'value': 'themaker-en-v31-0.8b-Q4_K_M'},
+                     {'name': 'llm/themaker-emotion.gguf', 'value': 'themaker-emotion-all-0.8b-Q4_K_M'}]}
 
 
 def static_server(root, page, port, ide_port, routes=None, info=None, json_routes=None):
@@ -121,11 +122,14 @@ def fake_llm(port, text):
 
     def do_POST(self):
       body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or b'{}')
-      if not body.get('stream'):            # 더메이커(도구) 차례는 한 번에 받는다
+      if not body.get('stream'):            # 더메이커(도구)·감정 차례는 한 번에 받는다
         self.send_response(200)
         self.send_header('Content-Type', 'application/json')
         self.end_headers()
-        self.wfile.write(json.dumps({'choices': [{'message': {'role': 'assistant', 'content': text}}]}).encode())
+        out = text
+        if body.get('response_format'):     # 감정 모델 — {"감정", "대상"}
+          out = json.dumps({'감정': '뿌듯함', '대상': '받아쓰기'}, ensure_ascii=False)
+        self.wfile.write(json.dumps({'choices': [{'message': {'role': 'assistant', 'content': out}}]}).encode())
         return
       self.send_response(200)
       self.send_header('Content-Type', 'text/event-stream')
@@ -214,7 +218,7 @@ def main():
       fake_llm(base + 21, ANSWER[dev])
       mdir = os.path.join(tmp, dev, 'llm')                 # 대화 모델 고르기용 가짜 파일(더메이커 영어는 아직 없는 것처럼)
       os.makedirs(mdir, exist_ok=True)
-      for m in ('gemma3', 'themaker-ko'):
+      for m in ('gemma3', 'themaker-ko', 'themaker-emotion'):
         open(os.path.join(mdir, m + '.gguf'), 'w').close()
       procs.append(subprocess.Popen([sys.executable, 'run_chat.py', '--device', dev, '--port', str(base + 30), '--llm', f'http://127.0.0.1:{base + 21}',
                                      '--model-dir', mdir],

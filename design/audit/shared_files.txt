@@ -137,3 +137,7 @@ test/requirements.tf.txt
 tools/static/pibo-ui.css
 tools/static/pibo-ui.js
 ide/static/v2/devmode.js
+chat/emotion_chat.py
+chat/lines.py
+chat/lines_en.py
+chat/model.py
