@@ -897,6 +897,7 @@ const getMotions = (socket) => {
     window.afterMotionTable = (data) => {
       frameData = data.map((f) => ({ seq: Math.round(Number(f.seq)), d: f.d.slice() }));
       frames = data.map((f) => Math.round(Number(f.seq)));
+      window.motionFrameCount = frames.length;   // 떠나기 전에 묻기(아래 motionUnsaved)
       timeIn.value = frames.length ? (frames[frames.length - 1] + STEP_MS) / 1000 : 0;
       timeIn.classList.remove("is-bumped"); void timeIn.offsetWidth; timeIn.classList.add("is-bumped");
       updateScene();
@@ -907,7 +908,7 @@ const getMotions = (socket) => {
     delBt.addEventListener("click", async () => {
       const ms = timeMs();
       if (!frames.includes(ms)) return;
-      if (await confirm_popup(t("confirm_frame_delete", ms / 1000), { danger: true })) socket.emit("delete_frame", ms);
+      if (await confirm_popup(t("confirm_frame_delete", ms / 1000), { danger: true })) socket.emit("delete_frame", ms), window.motionDirty = true;
     });
 
     // 키보드(노트북, 점 숫자칸 밖): ← → 모터 고르기(그 점 숫자칸으로 들어감), ↑ ↓ 1°(Shift 5°), Enter [추가·수정].
@@ -1007,7 +1008,7 @@ const getMotions = (socket) => {
 
   // 저장 버튼
   $("#add_frame_bt").on("click", function () {
-    socket.emit("add_frame", Math.round($("#m_time_val").val() * 1000));
+    socket.emit("add_frame", Math.round($("#m_time_val").val() * 1000)); window.motionDirty = true;
   });
 
   socket.on("disp_motion", function (datas) {
@@ -1091,7 +1092,7 @@ const getMotions = (socket) => {
             .dblclick(async function () {
               let tv = $(this).text().split(" ")[0];
               if (await confirm_popup(t("confirm_frame_delete", tv), { danger: true })) {
-                socket.emit("delete_frame", Math.round(Number(tv) * 1000));
+                socket.emit("delete_frame", Math.round(Number(tv) * 1000)); window.motionDirty = true;
                 $(this).remove();
               }
             })
@@ -1176,7 +1177,7 @@ const getMotions = (socket) => {
       return;
     }  
     if (await confirm_popup(translations["confirm_motion_register"][lang](motionName))) {
-      socket.emit("add_motion", motionName);
+      socket.emit("add_motion", motionName); window.motionDirty = false;
       $("#motion_name_val").val("");
     }
   });
@@ -1191,7 +1192,7 @@ const getMotions = (socket) => {
     }
 
     if (await confirm_popup(translations["confirm_motion_load"][lang](motionName))) {
-      socket.emit("load_motion", motionName);
+      socket.emit("load_motion", motionName); window.motionDirty = false;
       $("#motion_name_val").val("");
     }
   });
@@ -1233,7 +1234,7 @@ const getMotions = (socket) => {
   document.addEventListener("click", (e) => { if (!samplesBox.contains(e.target)) setSamplesOpen(false); });
   $("#motion_samples").on("click", "a", () => setSamplesOpen(false));
 
-  $("#motion_samples").on("click", "a[data-motion]", function () { socket.emit("load_motion", this.dataset.motion); });
+  $("#motion_samples").on("click", "a[data-motion]", function () { socket.emit("load_motion", this.dataset.motion); window.motionDirty = false; });
 
   // 모션 삭제
   $("#delete_motion_bt").on("click", async function () {
@@ -1507,10 +1508,19 @@ menus.each((idx) => {
 });
 
 // keepalive 가 없으면 언로드 중 브라우저가 요청을 취소한다. 이 한 옵션이 전부다.
-window.addEventListener('beforeunload', () => {
-  fetch(`http://${location.hostname}/tools?enable=off`, { method: 'GET', keepalive: true })
-    .catch(() => {});
+// [동작] 표를 저장하지 않고 나가면 표가 사라진다(서버 메모리) — 떠나기 전에 묻는다(261215, 다른 앱과 같게).
+// 물을 때는 실제로 떠날 때(pagehide) 끈다 — 확인창에서 [취소]하면 계속 쓰게
+window.motionDirty = false;
+const motionUnsaved = () => !!window.motionDirty && (window.motionFrameCount || 0) > 0;
+if (window.PiboUI && PiboUI.setLeaveGuard) PiboUI.setLeaveGuard(motionUnsaved);
+const stopTools = () => fetch(`http://${location.hostname}/tools?enable=off`, { method: 'GET', keepalive: true }).catch(() => {});
+let askedLeave = false;
+window.addEventListener('beforeunload', (e) => {
+  askedLeave = !(window.PiboUI && PiboUI.leaveOk && PiboUI.leaveOk()) && motionUnsaved();
+  if (!askedLeave) { stopTools(); return; }
+  e.preventDefault(); e.returnValue = ''; return '';
 });
+window.addEventListener('pagehide', (e) => { if (askedLeave && !e.persisted) stopTools(); });
 
 const setLanguage = (lang) => {
   const elements = document.querySelectorAll('[data-key]');
