@@ -69,7 +69,8 @@ async function alert_popup(message) {
 }
 
 // --- confirm_popup Function (수정됨) ---
-async function confirm_popup(message) {
+async function confirm_popup(message, opts) {
+  if (window.PiboUI && PiboUI.confirm) return PiboUI.confirm(message, opts);   // 확인창 한 벌(키트, 261215). 아래는 키트가 없을 때만
   return new Promise((resolve) => {
     hidePopups(); // 다른 팝업 숨기기
 
@@ -431,7 +432,7 @@ const getVisions = (socket) => {
       del.title = t("face_delete", name); del.setAttribute("aria-label", del.title);
       del.innerHTML = '<i class="fa-solid fa-xmark"></i>';
       del.addEventListener("click", async () => {
-        if (await confirm_popup(t("face_confirm_delete", name))) faceCall("/face/delete", { name });
+        if (await confirm_popup(t("face_confirm_delete", name), { danger: true })) faceCall("/face/delete", { name });
       });
       nm.addEventListener("click", () => { document.getElementById("face_name").value = name; });
       li.append(nm, ct, del);
@@ -491,7 +492,7 @@ const getVisions = (socket) => {
     if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); train(); }
   });
   document.getElementById("face_clear_bt").addEventListener("click", async () => {
-    if (await confirm_popup(t("face_confirm_clear"))) faceCall("/face/delete", { name: "*" });
+    if (await confirm_popup(t("face_confirm_clear"), { danger: true })) faceCall("/face/delete", { name: "*" });
   });
   document.getElementById("face_export_bt").addEventListener("click", (e) => {
     if (!face.names.length) { e.preventDefault(); faceMsg("face_empty", "err"); }
@@ -906,7 +907,7 @@ const getMotions = (socket) => {
     delBt.addEventListener("click", async () => {
       const ms = timeMs();
       if (!frames.includes(ms)) return;
-      if (await confirm_popup(t("confirm_frame_delete", ms / 1000))) socket.emit("delete_frame", ms);
+      if (await confirm_popup(t("confirm_frame_delete", ms / 1000), { danger: true })) socket.emit("delete_frame", ms);
     });
 
     // 키보드(노트북, 점 숫자칸 밖): ← → 모터 고르기(그 점 숫자칸으로 들어감), ↑ ↓ 1°(Shift 5°), Enter [추가·수정].
@@ -1089,7 +1090,7 @@ const getMotions = (socket) => {
             })
             .dblclick(async function () {
               let tv = $(this).text().split(" ")[0];
-              if (await confirm_popup(t("confirm_frame_delete", tv))) {
+              if (await confirm_popup(t("confirm_frame_delete", tv), { danger: true })) {
                 socket.emit("delete_frame", Math.round(Number(tv) * 1000));
                 $(this).remove();
               }
@@ -1129,7 +1130,7 @@ const getMotions = (socket) => {
 
   // 테이블 초기화
   $("#init_frame_bt").on("click", async function () {
-    if (await confirm_popup(t("confirm_clear_frames"))) {
+    if (await confirm_popup(t("confirm_clear_frames"), { danger: "clear" })) {
       socket.emit("init_frame");
       $("#motor_table > tbody").empty();
     }
@@ -1242,7 +1243,7 @@ const getMotions = (socket) => {
       await alert_popup(translations["motion_name_empty"][lang]);
       return;
     }
-    if (await confirm_popup(translations["confirm_motion_delete"][lang](motionName))) {
+    if (await confirm_popup(translations["confirm_motion_delete"][lang](motionName), { danger: true })) {
       socket.emit("delete_motion", motionName);
       $("#motion_name_val").val("");
     }
@@ -1250,7 +1251,7 @@ const getMotions = (socket) => {
 
   // 모션 삭제
   $("#reset_motion_bt").on("click", async function () {
-    if (await confirm_popup(translations["confirm_motion_delete_all"][lang])) socket.emit("reset_motion");
+    if (await confirm_popup(translations["confirm_motion_delete_all"][lang], { danger: true })) socket.emit("reset_motion");
   });
 };
 
@@ -1272,6 +1273,8 @@ const getSpeech = (socket) => {
     b.addEventListener("click", () => { voiceSel.value = o.value; showVoice(); });
     voiceTiles.appendChild(b);
   });
+  // 처음 고른 목소리는 기본 목소리(대문 [설정], 261215). 여기서 바꾸면 이 화면에서는 바꾼 목소리
+  if (window.PiboUI && PiboUI.defaultVoice) PiboUI.defaultVoice().then((v) => { voiceSel.value = v; showVoice(); });
   voiceSel.addEventListener("change", showVoice);
   showVoice();
 

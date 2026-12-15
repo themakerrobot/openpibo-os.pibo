@@ -371,6 +371,13 @@ def s10(repos):
     grep(r'<input[^>]*type="range"[^>]*id="[^"]*vol', ['*.html'], '앱 안 소리 크기 막대 — 대문 [설정] 기본 소리 크기 하나만(261215)',
          allow=('ide/templates/home.html',))
     grep(r'[\'"]/api/volume[\'"]', ['*.py', '*.js'], '앱 /api/volume — 소리 크기는 대문 [설정] 하나(261215)')
+    # 확인창은 키트 한 벌(PiboUI.confirm, 261215) — 브라우저 기본 confirm 을 쓰지 않는다(H/W 검수 보고서 화면은 예외)
+    grep(r'(?<![\w.])(window\.)?confirm\(', ['*.js'], '브라우저 기본 confirm — PiboUI.confirm(키트 확인창)으로(261215)',
+         allow=tuple(f for f in files(repo, '*.js') if '/vendor/' in f or f.endswith('.min.js') or f.endswith('_compressed.js')))   # Blockly 원본(ide.js 15 가 창을 바꿔 끼운다)
+    # 언어는 쿠키 pibo_lang 로 모든 앱이 같이(261215) — ko2en.js 끝에서 읽는다
+    for k in ('ide/static/ko2en.js', 'tools/static/ko2en.js', 'classifier/static/ko2en.js'):
+      if 'pibo_lang' not in open(os.path.join(repo, k), encoding='utf-8').read():
+        bad.append(f'{name}/{k}: 언어 쿠키(pibo_lang)를 읽지 않음 — 다른 앱에서 바꾼 언어를 모른다(261215)')
     for f in files(repo, '*.js', '*.html'):
       if SKIP_DIRS.search(f):
         continue
@@ -396,7 +403,7 @@ def s10(repos):
     for n in ast.walk(tree):
       if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs and re.search(r'[가-힣]', n.value):
         bad.append(f'{name}/ide/run_ide.py:{n.lineno}: 문자열에 한글(서버는 키를 보낸다) {n.value[:30]!r}')
-  report('S10', 'CLAUDE.md 규칙(옛 서버·유닛·keepalive·서버 한글·앱 안 소리 크기)', bad)
+  report('S10', 'CLAUDE.md 규칙(옛 서버·유닛·keepalive·서버 한글·앱 안 소리 크기·확인창·언어 쿠키)', bad)
 
 
 # ── S12 docstring :param 이름 = 실제 인자 ────────────────────────────────
