@@ -228,3 +228,12 @@ const t = (key, ...args) => {
   if (v === undefined) return key;
   return typeof v === 'function' ? v(...args) : v;
 };
+
+/* 언어는 쿠키 pibo_lang 로 모든 앱이 같이 쓴다(261215, 사용자) — 포트마다 localStorage 가 따로라 대문에서 바꿔도 다른 앱이 몰랐다.
+   쿠키가 있으면 그 값. 바꿀 때는 키트(pibo-ui.js)가 쿠키에 적는다. 1·2행(영문판 델타)을 건드리지 않으려고 끝에 둔다 */
+(function () {
+  try {
+    var m = document.cookie.match(/(?:^|;\s*)pibo_lang=(ko|en)(?:;|$)/);
+    if (m) { lang = m[1]; localStorage.setItem("language", m[1]); }
+  } catch (e) { /* 사생활 모드 */ }
+})();
