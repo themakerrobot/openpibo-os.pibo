@@ -613,7 +613,7 @@ const getMotions = (socket) => {
       });
       st3 = document.createElement("div"); st3.className = "m3stage";
       st3.innerHTML = `<div class="m3stage__msg" hidden></div>
-        <div class="m3views"><button type="button" data-view="front" data-tkey="m3_front"><i class="fa-solid fa-user"></i></button><button type="button" data-view="side" data-tkey="m3_side"><i class="fa-solid fa-user-large"></i></button><button type="button" data-view="home" data-tkey="m3_reset"><i class="fa-solid fa-rotate-left"></i></button></div>`;
+        <div class="m3views"><button type="button" data-view="front" data-tkey="m3_front"><i class="fa-solid fa-user"></i><span data-key="m3_front_s"></span></button><button type="button" data-view="side" data-tkey="m3_side"><i class="fa-solid fa-person-walking"></i><span data-key="m3_side_s"></span></button><button type="button" data-view="home" data-tkey="m3_reset"><i class="fa-solid fa-rotate-left"></i><span data-key="m3_reset_s"></span></button></div>`;
       body.appendChild(st3);
     } else {
       body.appendChild(stage); stage.appendChild(img);
@@ -804,6 +804,7 @@ const getMotions = (socket) => {
         p3.querySelector("span").textContent = t(p3.querySelector("span").dataset.key);
         p3.setAttribute("aria-pressed", on ? "true" : "false");
         p3.dataset.tkey = p3.querySelector("span").dataset.key; p3.title = t(p3.dataset.tkey); p3.setAttribute("aria-label", p3.title);
+        if (window.piboFitBar) window.piboFitBar();   // '재생 멈추기' 가 더 길다
       };
       const cycles = () => Math.max(1, Math.min(20, Number(document.getElementById("play_cycle_val").value) || 1));
       p3.addEventListener("click", () => {
@@ -862,6 +863,23 @@ const getMotions = (socket) => {
       if (use3d) MDOT.forEach(([m]) => { dots[m].querySelector(".m3card__name").textContent = t(`motor_m${m}`).replace(/^M\d\s*/, ""); });
     };
 
+    // 표 버튼 줄이 칸보다 넓으면 덜 쓰는 버튼부터 아이콘만(이름은 title) — 1단계 [이 줄 지우기]·[표 비우기], 2단계 [화면에서 재생], 3단계 [실행]·[정지], 4단계 '반복' 글자.
+    // 영문·줄을 고른 때 최대 133px 넘쳤다(261215). 폭으로 정하지 않고 실제로 재서 언어·폭에 상관없이 맞춘다
+    const bar = clearBt.parentNode;
+    const fitBar = () => {
+      const steps = ["is-tight1", "is-tight2", "is-tight3", "is-tight4"];
+      bar.classList.remove(...steps);
+      // 글자를 숨긴 버튼도 이름이 남게(title·aria-label) — [실행]·[정지] 는 3단계에서만 아이콘이 된다
+      ["play_frame_bt", "stop_frame_bt"].forEach((id) => { const b = document.getElementById(id), sp = b && b.querySelector("span"); if (sp) { b.title = sp.textContent; b.setAttribute("aria-label", sp.textContent); } });
+      if (window.innerWidth <= 900) return;
+      for (const c of steps) { if (bar.scrollWidth <= bar.clientWidth + 1) break; bar.classList.add(c); }
+    };
+    if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fitBar)).observe(bar);
+    window.addEventListener("resize", () => requestAnimationFrame(fitBar));
+    // 언어를 바꾸면 버튼 글자만 바뀌고 줄 폭은 그대로라 ResizeObserver 가 안 불린다 — 글자 바뀜과 글꼴 받기 끝도 본다
+    new MutationObserver(() => requestAnimationFrame(fitBar)).observe(bar, { childList: true, characterData: true, subtree: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(fitBar));
+    window.piboFitBar = fitBar;
     let frames = [];                                   // 표에 있는 줄의 시간(ms), 서버가 정렬해서 준다
     const timeMs = () => Math.round(Number(timeIn.value) * 1000);
     // 시간 칸이 표에 있는 줄과 같으면 그 줄을 표시하고 [이 줄 지우기] 를 보인다(줄을 누르면 그렇게 된다)
@@ -871,6 +889,7 @@ const getMotions = (socket) => {
       clearBt.title = t("clear_frames");
       addBt.title = t("add_or_edit_tip");
       delBt.hidden = !picked;
+      fitBar();
       document.querySelectorAll("#motor_table > tbody > tr").forEach((tr, i) => tr.toggleAttribute("data-sel", picked && frames[i] === ms));
     };
     let frameData = [];
