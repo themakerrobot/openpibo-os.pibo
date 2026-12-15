@@ -367,6 +367,10 @@ def s10(repos):
     grep(r'[\'"]llama-server\.service[\'"]', ['*.py', '*.js'], '예전 llama-server.service — 템플릿 유닛 llama-server@* 로')
     grep(r'TemplateResponse\(\s*["\']', ['*.py'], 'TemplateResponse(이름, …) 옛 순서 — starlette 1.0 에서 500')
     grep(r'sio\.on\(\s*[\'"]connection[\'"]', ['*.py'], "'connection' 은 안 불리는 이름 — 'connect'")
+    # 소리 크기는 대문 [설정] 한 곳뿐(261215, 사용자) — 앱 화면에 음량 막대·/api/volume 을 다시 넣지 않는다
+    grep(r'<input[^>]*type="range"[^>]*id="[^"]*vol', ['*.html'], '앱 안 소리 크기 막대 — 대문 [설정] 기본 소리 크기 하나만(261215)',
+         allow=('ide/templates/home.html',))
+    grep(r'[\'"]/api/volume[\'"]', ['*.py', '*.js'], '앱 /api/volume — 소리 크기는 대문 [설정] 하나(261215)')
     for f in files(repo, '*.js', '*.html'):
       if SKIP_DIRS.search(f):
         continue
@@ -392,7 +396,7 @@ def s10(repos):
     for n in ast.walk(tree):
       if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs and re.search(r'[가-힣]', n.value):
         bad.append(f'{name}/ide/run_ide.py:{n.lineno}: 문자열에 한글(서버는 키를 보낸다) {n.value[:30]!r}')
-  report('S10', 'CLAUDE.md 규칙(옛 서버·유닛·keepalive·서버 한글)', bad)
+  report('S10', 'CLAUDE.md 규칙(옛 서버·유닛·keepalive·서버 한글·앱 안 소리 크기)', bad)
 
 
 # ── S12 docstring :param 이름 = 실제 인자 ────────────────────────────────
