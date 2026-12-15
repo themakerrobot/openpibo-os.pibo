@@ -207,6 +207,9 @@ const translations = {
   m3_front:      { ko: "앞에서 보기", en: "Front view" },
   m3_side:       { ko: "옆에서 보기", en: "Side view" },
   m3_reset:      { ko: "처음 보기", en: "Reset view" },
+  m3_front_s:    { ko: "앞", en: "Front" },          // 3D 아래 보기 단추 글자(261215 — 태블릿은 title 을 못 본다)
+  m3_side_s:     { ko: "옆", en: "Side" },
+  m3_reset_s:    { ko: "처음", en: "Reset" },
   m3_play:       { ko: "화면에서 재생", en: "Play on screen" },
   m3_play_stop:  { ko: "재생 멈추기", en: "Stop playing" },
   m3_play_empty: { ko: "표가 비어 있어요. 자세를 [추가·수정]으로 넣은 뒤 재생해 보세요.", en: "The table is empty. Add poses with [Add or update], then play." },

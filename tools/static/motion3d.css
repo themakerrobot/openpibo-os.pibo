@@ -2,7 +2,7 @@
    index.js 가 WebGL 이 될 때만 .mbody 에 .m3 를 붙인다 — 아니면 예전 사진 + 번호 점(pibo-ui.css) 그대로.
    오래된 브라우저 규칙: :has·color-mix·backdrop-filter·inset·aspect-ratio 안 씀 */
 body.pb-v2 #article_motion .mbody.m3 {
-  display: grid; grid-template-columns: 168px minmax(0, 1fr) 168px;
+  display: grid; grid-template-columns: 180px minmax(0, 1fr) 180px;
   grid-template-rows: auto auto repeat(4, minmax(0, 1fr)); gap: 8px 10px;
   align-items: center; justify-content: stretch; min-height: 0; margin: 0;
 }
@@ -31,9 +31,12 @@ body.pb-v2 #article_motion .m3views {
   position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 6px; z-index: 2;
 }
 body.pb-v2 #article_motion .m3views > button {
-  width: 32px; height: 32px; min-height: 32px; padding: 0 !important; border: 1px solid var(--v2-line-2) !important; border-radius: 8px;
+  display: inline-flex; align-items: center; gap: 5px; width: auto; height: 32px; min-height: 32px; padding: 0 10px !important;
+  border: 1px solid var(--v2-line-2) !important; border-radius: 8px;
   background: var(--v2-raise) !important; color: var(--v2-ink-2) !important; box-shadow: none !important;
+  font: 600 12.5px var(--font-ui); white-space: nowrap;
 }
+body.pb-v2 #article_motion .m3views > button > i { color: inherit; }
 body.pb-v2 #article_motion .m3views > button:hover { background: var(--v2-hover) !important; }
 
 /* 모터 칸: 번호 · 이름 · 숫자칸°. 고른 칸만 레인지 + 눈금(-R · 0 · R)을 편다 */
@@ -88,7 +91,7 @@ html[data-theme="dark"] body.pb-v2 #article_motion .m3head .m3card { background:
 
 /* 1299px 이하(태블릿 가로): 칸 폭만 줄인다 */
 @media (max-width: 1299px) {
-  body.pb-v2 #article_motion .mbody.m3 { grid-template-columns: 158px minmax(0, 1fr) 158px; }
+  body.pb-v2 #article_motion .mbody.m3 { grid-template-columns: 164px minmax(0, 1fr) 164px; }
   body.pb-v2 #article_motion .m3head .m3card { width: 180px; }
   body.pb-v2 #article_motion .m3card__top { gap: 4px; }
   body.pb-v2 #article_motion .m3card__val > input { width: 30px; }
@@ -114,10 +117,27 @@ body.pb-v2 #article_motion > .pibo-section > img { visibility: hidden; }
 
 /* 터치 크기(261203 — 키트 '터치 크기' 절): 보기 버튼 40, 모터 숫자칸은 칸 크기 그대로 손가락 칸만 40, 레인지 28, 눈금 글자 12 */
 @media (pointer: coarse) {
-  body.pb-v2 #article_motion .m3views > button { width: 40px; height: 40px; min-height: 40px; }
+  body.pb-v2 #article_motion .m3views > button { height: 40px; min-height: 40px; padding: 0 12px !important; }
   body.pb-v2 #article_motion .m3card__val { position: relative; }
   body.pb-v2 #article_motion .m3card__val::after { content: ''; position: absolute; left: -4px; right: -4px; top: -6px; bottom: -6px; }
   body.pb-v2 #article_motion .m3card__val > input { min-height: 0; min-width: 0; }
   body.pb-v2 #article_motion .m3card .mslide > input[type="range"] { height: 28px; }
   body.pb-v2 #article_motion .m3card__ticks { font-size: 12px; }
+}
+
+/* 표 버튼 줄이 칸보다 넓으면(index.js fitBar 가 재서 단다) 덜 쓰는 버튼부터 아이콘만 — 이름은 title(261215) */
+body.pb-v2 #article_motion .is-tight1 > #ms_delete > span, body.pb-v2 #article_motion .is-tight1 > #init_frame_bt > span,
+body.pb-v2 #article_motion .is-tight2 > #m3_play_bt > span,
+body.pb-v2 #article_motion .is-tight3 > #play_frame_bt > span, body.pb-v2 #article_motion .is-tight3 > #stop_frame_bt > span,
+body.pb-v2 #article_motion .is-tight4 > span[data-key="play_cycle"] { display: none; }
+body.pb-v2 #article_motion .is-tight1 > #ms_delete, body.pb-v2 #article_motion .is-tight1 > #init_frame_bt,
+body.pb-v2 #article_motion .is-tight2 > #m3_play_bt,
+body.pb-v2 #article_motion .is-tight3 > #play_frame_bt, body.pb-v2 #article_motion .is-tight3 > #stop_frame_bt { padding-left: 9px !important; padding-right: 9px !important; }
+/* 좁은 폭: 고개 줄의 '고개' 이름표를 빼서 두 칸 이름(Head up/down 등)이 잘리지 않게 — 칸 이름에 이미 '고개'가 있다(261215) */
+@media (max-width: 1100px) {
+  body.pb-v2 #article_motion .m3head h4 { display: none; }
+  body.pb-v2 #article_motion .m3head { gap: 8px; padding-left: 4px; padding-right: 4px; }
+}
+@media (max-width: 1000px) {   /* 그래도 모자라면(영문 901~1000px) 고개 칸 이름만 두 줄로 */
+  body.pb-v2 #article_motion .m3head .m3card__name { white-space: normal; line-height: 1.15; text-overflow: clip; }
 }
