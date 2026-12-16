@@ -1,0 +1,8 @@
+#!/bin/sh
+# 기능 검사용 가짜 nmcli: 스캔은 $FAKE_NMCLI_SCAN 파일, 저장된 SSID 는 $FAKE_NMCLI_SSID
+[ -n "$FUNC_LOG" ] && echo "nmcli $*" >> "$FUNC_LOG"
+case "$*" in
+  *"dev wifi"*) [ -n "$FAKE_NMCLI_SCAN" ] && cat "$FAKE_NMCLI_SCAN"; exit ${FAKE_NMCLI_SCAN_RC:-0};;
+  *"connection show pibo-wifi"*) [ -n "$FAKE_NMCLI_SSID" ] && { echo "$FAKE_NMCLI_SSID"; exit 0; }; exit 10;;
+esac
+exit 0

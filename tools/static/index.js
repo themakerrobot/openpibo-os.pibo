@@ -1048,7 +1048,7 @@ const getMotions = (socket) => {
       $("#motor_table > tbody").empty();
       for (let i = 0; i < data.length; i++) {
         $("#motor_table > tbody").append(
-          $("<tr>")
+          $("<tr>").attr("data-seq", data[i].seq)   // 줄 시간(ms) — 지우기는 이 값을 쓴다(261216: 글자를 띄어쓰기로 잘라 한국어 '2초' 에서 NaN 이 갔다)
             .append(
               $("<td>").append(data[i].seq / 1000 + t("sec")),
               $("<td>").append(data[i].d[0]),
@@ -1090,9 +1090,9 @@ const getMotions = (socket) => {
               socket.emit("set_motors", { pos_lst: pos_lst });
             })
             .dblclick(async function () {
-              let tv = $(this).text().split(" ")[0];
+              let seq = Number($(this).attr("data-seq")), tv = seq / 1000;
               if (await confirm_popup(t("confirm_frame_delete", tv), { danger: true })) {
-                socket.emit("delete_frame", Math.round(Number(tv) * 1000)); window.motionDirty = true;
+                socket.emit("delete_frame", seq); window.motionDirty = true;
                 $(this).remove();
               }
             })

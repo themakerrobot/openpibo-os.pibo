@@ -1,3 +1,4 @@
+from urllib.parse import unquote   # system.sh 가 SSID 등의 , % 를 %2C %25 로 보낸다(261216)
 from openpibo.oled import Oled
 from openpibo.audio import Audio
 from fastapi import FastAPI, Body, Request
@@ -83,6 +84,8 @@ async def f(data: dict = Body(...)):
     return fail('wifi_err_ssid', 'ssid must be at most 32 bytes.')
   if 'eap' in key_mgmt.lower() and identity == "":
     return fail('wifi_err_id', 'identity is required for eap.')   # 아이디 없이 오면 WPA 로 잘못 보냈다(261126)
+  if 'eap' in key_mgmt.lower() and psk == "":
+    return fail('wifi_err_psk', 'password is required for eap.')   # 비워 두면 열린 WiFi 로 저장하고 재부팅했다(261216)
   if psk == "":                 # open
     args = ['open', ssid]
   elif identity == "":          # wpa
@@ -140,7 +143,7 @@ def fail(reason, msg):
 def wifi_update():
   global winfo, apmode
   try:
-    tmp = os.popen('/home/pi/openpibo-os/system/system.sh').read().strip('\n').split(',')
+    tmp = [unquote(x) for x in os.popen('/home/pi/openpibo-os/system/system.sh').read().strip('\n').split(',')]
     has_ip = (tmp[6] != '' and tmp[6][0:3] != '169') or (tmp[7] != '' and tmp[7][0:3] != '169')
     # 전엔 IP 가 한 번만 없어도 바로 AP 로 넘어갔다 → 판단은 netwatch 가 한다(저장된 SSID 가 보이면 90초 기다림 등)
     was_ap = apmode
@@ -237,7 +240,7 @@ def boot():
   ole.show()
   time.sleep(5)
   for i in range(1,10):
-    tmp = os.popen('/home/pi/openpibo-os/system/system.sh').read().strip('\n').split(',')
+    tmp = [unquote(x) for x in os.popen('/home/pi/openpibo-os/system/system.sh').read().strip('\n').split(',')]
     if (tmp[6] != '' and tmp[6][0:3] != '169') or (tmp[7] != '' and tmp[7][0:3] != '169'):
       #os.system("/home/pi/openpibo-os/system/hotspot.sh stop")
       break

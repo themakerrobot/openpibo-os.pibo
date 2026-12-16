@@ -1,0 +1,132 @@
+// 코딩(IDE) 화면 기능 검사: node ide_ui.js <IDE 주소> <제품>  — 실제 run_ide.py(가짜 /home/pi)에 붙어 버튼·단축키를 누른다
+const { chromium } = require('playwright');
+const fs = require('fs');
+const [BASE, PROD] = process.argv.slice(2);
+const ck = (n, ok, d = '') => console.log(`F-IDEUI-${PROD}-${n}\t${ok ? 'OK' : 'FAIL'}\t${String(d).replace(/\s+/g, ' ').slice(0, 400)}`);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  const b = await chromium.launch({ args: ['--no-proxy-server'] });
+  const ctx = await b.newContext({ viewport: { width: 1366, height: 900 }, locale: 'ko-KR' });
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
+  p.on('dialog', (d) => d.dismiss().catch(() => {}));
+  await p.goto(BASE + '/ide'); await p.waitForFunction(() => window.Blockly && typeof socket !== 'undefined' && window.PiboLevel, null, { timeout: 20000 }); await sleep(2500);
+  const st = () => p.evaluate(() => ({ path: document.getElementById('codepath').textContent, dirty: document.getElementById('codecheck').innerHTML,
+    out: document.getElementById('result').value, ex: document.getElementById('execute').disabled, chip: document.getElementById('run_status').textContent }));
+  const alertText = () => p.evaluate(() => { const a = document.getElementById('alertPopup'); return a && getComputedStyle(a).display !== 'none' ? document.getElementById('alertMessageElement').textContent : ''; });
+  const closeAlert = () => p.evaluate(() => { const x = document.getElementById('alertOkBtn'); if (x && x.offsetParent) x.click(); });
+  const waitExit = async (t = 15000) => { const e = Date.now() + t; while (Date.now() < e) { const s = await st(); if (!s.ex && /\[exit\]|exit \d/.test(s.out)) return s; await sleep(200); } return st(); };
+  await p.evaluate(() => socket.emit('stop')); await sleep(1500);
+  await p.evaluate(() => { window.__emits = []; const o = socket.emit.bind(socket); socket.emit = (...a) => { window.__emits.push(a[0]); return o(...a); }; });
+  // 서랍
+  const side0 = await p.evaluate(() => document.body.getAttribute('data-side'));
+  await p.click('#v2_side_toggle'); await sleep(300);
+  const side1 = await p.evaluate(() => document.body.getAttribute('data-side'));
+  ck('drawer-toggle', side0 !== side1, `${side0} -> ${side1}`);
+  // 블록/파이썬
+  const mode = async (m) => { await p.click(`div[name=codetype] button[name=${m}]`); await sleep(500); await closeAlert(); };
+  await mode('python');
+  const vis = () => p.evaluate(() => [getComputedStyle(document.getElementById('codeDiv')).display, getComputedStyle(document.getElementById('blocklyDiv')).display]);
+  let v = await vis(); ck('mode-python', v[0] !== 'none' && v[1] === 'none', v.join(','));
+  await mode('block'); v = await vis(); ck('mode-block', v[1] !== 'none' && v[0] === 'none', v.join(','));
+  // 쉬움·전체
+  const cats = () => p.evaluate(() => Blockly.getMainWorkspace().getToolbox().getToolboxItems().length);
+  await p.click('#level_seg [data-level="all"]'); await sleep(600); const nAll = await cats();
+  await p.click('#level_seg [data-level="easy"]'); await sleep(600); const nEasy = await cats();
+  ck('level-easy-all', nAll > nEasy && (await p.evaluate(() => PiboLevel.get())) === 'easy' && (await p.evaluate(() => localStorage.getItem('pibo_block_level'))) === 'easy', `all=${nAll} easy=${nEasy}`);
+  // 쉬움 [불빛] 분류: 끄기 블록·색 블록이 있어야 쓸 수 있다
+  const light = await p.evaluate(() => { const t = PiboLevel.toolbox(); const c = t.contents.find((x) => /불빛|Light/.test(x.name || '')); return c ? c.contents.map((x) => x.type) : null; });
+  ck('easy-light-category', light && light.length >= 2, 'easy 불빛 contains: ' + JSON.stringify(light) + (PROD === 'pibo' ? ' (levels.js picks device_eye_off, which does not exist in piBo)' : ''));
+  const colourInEasy = await p.evaluate(() => JSON.stringify(PiboLevel.toolbox()).includes('colour_picker'));
+  ck('easy-has-colour-source', colourInEasy, 'easy toolbox has no colour block; the eye/LED colour block defaults to an empty variable (None) → TypeError when run');
+  await p.click('#level_seg [data-level="all"]'); await sleep(500);
+  // [⋯] 글자 크기 · 편집기 테마
+  await mode('python');
+  await p.click('#more_menu summary'); await sleep(200);
+  const f0 = +(await p.inputValue('#fontsize'));
+  await p.click('#more_menu [data-step="1"]'); await p.click('#more_menu [data-step="1"]'); await sleep(200);
+  const f1 = +(await p.inputValue('#fontsize'));
+  const fz = await p.evaluate(() => [getComputedStyle(document.querySelector('.CodeMirror')).fontSize, getComputedStyle(document.getElementById('result')).fontSize]);
+  ck('fontsize', f1 === f0 + 2 && fz[0] === f1 + 'px' && fz[1] === fz[0], `${f0} -> ${f1}, ${fz.join(',')}`);
+  const th0 = await p.evaluate(() => document.querySelector('.CodeMirror').className);
+  await p.evaluate(() => { const c = document.getElementById('theme_check'); c.click(); }); await sleep(300);
+  const th1 = await p.evaluate(() => document.querySelector('.CodeMirror').className);
+  ck('editor-theme', th0 !== th1 && /pibo-(light|dark)/.test(th1), `${th0.match(/cm-s-[\w-]+/)} -> ${th1.match(/cm-s-[\w-]+/)}`);
+  await p.keyboard.press('Escape');
+  // 파일 열기 · 고치기 · Ctrl+S
+  await p.evaluate(() => socket.emit('load', '/home/pi/code/a.py')); await sleep(700);
+  await p.evaluate(() => codeEditor.setValue('print("edited")\n')); await sleep(300);
+  let s = await st(); ck('dirty-mark', s.path === '/home/pi/code/a.py' && s.dirty !== '', JSON.stringify(s).slice(0, 120));
+  await p.evaluate(() => { window.__emits = []; });
+  await p.click('.CodeMirror'); await p.keyboard.press('Control+s'); await sleep(800);
+  s = await st(); const saves = await p.evaluate(() => window.__emits.filter((e) => e === 'save').length);
+  ck('ctrl-s', fs.readFileSync('/home/pi/code/a.py', 'utf8') === 'print("edited")\n' && s.dirty === '', `dirty=${s.dirty}`);
+  ck('ctrl-s-once', saves === 1, `Ctrl+S sent ${saves} 'save' events (devmode.js capture handler clicks [저장] and index.js keydown also calls doSave)`);
+  // Ctrl+Enter 실행
+  await p.keyboard.press('Control+Enter'); s = await waitExit();
+  ck('ctrl-enter-run', /edited/.test(s.out) && /\[exit\]/.test(s.out), s.out.slice(-60));
+  // Ctrl+. 정지
+  await p.evaluate(() => codeEditor.setValue('import time\nwhile True:\n  print("tick", flush=True)\n  time.sleep(0.2)\n'));
+  await p.click('#execute'); await sleep(2500);
+  const running = (await st()).ex;
+  await p.keyboard.press('Control+.'); s = await waitExit(8000);
+  ck('ctrl-dot-stop', running && !s.ex, `running=${running} chip=${s.chip}`);
+  // [지우기]
+  await p.click('#eraser'); await sleep(400); ck('eraser', (await st()).out === '');
+  // Ctrl+P
+  await p.click('#save'); await sleep(500);
+  await p.keyboard.press('Control+p'); await p.waitForSelector('.v2-find:not([hidden]) input', { timeout: 3000 }).catch(() => {});
+  await sleep(600); await p.keyboard.type('b.py'); await sleep(300); await p.keyboard.press('Enter'); await sleep(1200);
+  ck('ctrl-p-open', (await st()).path === '/home/pi/code/b.py', (await st()).path);
+  // 저장 안 한 채 [처음 화면] → 묻기
+  await p.evaluate(() => codeEditor.setValue('x = 1\n')); await sleep(300);
+  await p.click('#home_bt'); await sleep(600);
+  const asked = await p.evaluate(() => { const c = document.getElementById('confirmPopup'); return c && getComputedStyle(c).display !== 'none'; });
+  ck('home-unsaved-asks', asked && p.url().endsWith('/ide'), p.url());
+  await p.evaluate(() => { const x = document.getElementById('confirmCancelBtn'); if (x) x.click(); }); await sleep(300);
+  await p.evaluate(() => codeEditor.setValue('b\n')); await p.click('#save'); await sleep(500);
+  // 오류 상자 — 파이썬
+  await p.evaluate(() => socket.emit('load', '/home/pi/code/a.py')); await sleep(600);
+  await p.evaluate(() => codeEditor.setValue('a = 1\nb = 2\nprint(c)\n')); await p.click('#save'); await sleep(400);
+  await p.click('#execute'); s = await waitExit(); await sleep(500);
+  const eb = await p.evaluate(() => { const e = document.getElementById('v2_errbox'); return e && !e.hidden && e.offsetParent ? e.textContent : ''; });
+  ck('errbox-python', /3/.test(eb) && /c/.test(eb), eb.slice(0, 160));
+  const errLine = await p.evaluate(() => [...document.querySelectorAll('.cm-pibo-errline, .CodeMirror .cm-pibo-errline')].length);
+  ck('errbox-python-line', errLine > 0, 'marked lines: ' + errLine);
+  // 오류 상자 — 블록: 1/0 을 출력하는 블록
+  await mode('block');
+  await p.evaluate(() => socket.emit('add_file', '/home/pi/code/err_blk.json')); await sleep(800); await closeAlert();
+  const ids = await p.evaluate(() => {
+    const ws = Blockly.getMainWorkspace(); ws.clear();
+    Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [{ type: 'flag_event', x: 20, y: 20, next: { block: { type: 'text_print', id: 'PRINT_OK', inputs: { TEXT: { block: { type: 'text', fields: { TEXT: 'ok' } } } },
+      next: { block: { type: 'text_print', id: 'PRINT_BAD', inputs: { TEXT: { block: { type: 'math_arithmetic', id: 'DIV0', fields: { OP: 'DIVIDE' }, inputs: { A: { block: { type: 'math_number', fields: { NUM: 1 } } }, B: { block: { type: 'math_number', fields: { NUM: 0 } } } } } } } } } } } } ] } }, ws);
+    return ws.getAllBlocks().length;
+  });
+  await sleep(400); await p.click('#save'); await sleep(500);
+  await p.click('#execute'); s = await waitExit(); await sleep(600);
+  const hl = await p.evaluate(() => [...document.querySelectorAll('.pibo-errblock')].map((e) => e.getAttribute('data-id')));
+  const eb2 = await p.evaluate(() => document.getElementById('v2_errbox').textContent);
+  ck('errbox-block', hl.length && hl.every((x) => ['PRINT_BAD', 'DIV0'].includes(x)), `blocks=${ids} highlighted=${JSON.stringify(hl)} box=${eb2.slice(0, 120)}`);
+  ck('block-run-output', /ok/.test(s.out) && /ZeroDivisionError/.test(s.out), s.out.slice(-120));
+  // 예제 갤러리
+  await p.click('#more_menu summary'); await sleep(200); await p.click('#ex_menu_bt'); await sleep(1500);
+  const cards = await p.$$eval('[data-file]', (l) => l.map((x) => x.getAttribute('data-file')));
+  const exFiles = fs.readdirSync('/home/pi/examples').filter((n) => /\.(json|py)$/.test(n)).sort();
+  ck('examples-gallery', JSON.stringify([...cards].sort()) === JSON.stringify(exFiles), `${cards.length} cards vs ${exFiles.length} files`);
+  const pickEx = exFiles.find((n) => /^speech_tts/.test(n)) || exFiles[0];
+  await p.click(`[data-file="${pickEx}"]`); await sleep(1500);
+  await p.evaluate(() => { const c = document.getElementById('confirmOkBtn'); if (c && c.offsetParent) c.click(); }); await sleep(1200);
+  s = await st();
+  const nb = await p.evaluate(() => Blockly.getMainWorkspace().getAllBlocks().length);
+  ck('example-opens-copy', s.path === '/home/pi/code/' + pickEx && nb > 1 && !fs.existsSync(s.path), `${s.path} blocks=${nb}`);
+  await p.click('#execute'); s = await waitExit(25000);
+  ck('example-runs', /\[exit\]/.test(s.out) && !/Traceback/.test(s.out), s.out.slice(-200));
+  if (s.ex) { await p.click('#stop'); await waitExit(8000); }
+  // 전체화면 · 언어
+  await p.click('#fullscreen_bt').catch(() => {}); await sleep(300);
+  await p.selectOption('#language', 'en'); await sleep(800);
+  ck('lang-en', (await p.evaluate(() => document.cookie)).includes('pibo_lang=en') && (await p.evaluate(() => Blockly.Msg.FLAG_EVENT)) && !/[가-힣]/.test(await p.evaluate(() => Blockly.Msg.FLAG_EVENT)));
+  await p.selectOption('#language', 'ko'); await sleep(500);
+  ck('pageerror', errs.length === 0, errs.join(' / '));
+  await b.close();
+})().catch((e) => { console.log(`F-IDEUI-${PROD}-crash\tFAIL\t${e}`); process.exit(2); });

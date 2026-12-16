@@ -1,0 +1,8 @@
+#!/bin/sh
+# 가짜 sox: 'stat' 이면 RMS 를 알려 주고, 아니면 입력(첫 파일)을 출력(두 번째 파일)으로 복사
+[ -n "$FUNC_LOG" ] && echo "sox $*" >> "$FUNC_LOG"
+case " $* " in *" stat "*) echo "RMS     amplitude:     0.100000" >&2; exit 0;; esac
+in=""; out=""
+for a in "$@"; do case "$a" in /*|*.wav|*.mp3) if [ -z "$in" ]; then in="$a"; elif [ -z "$out" ]; then out="$a"; fi;; esac; done
+[ -n "$in" ] && [ -n "$out" ] && cp "$in" "$out"
+exit 0
