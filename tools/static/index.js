@@ -1486,6 +1486,7 @@ const handleMenu = (name) => {
     socket.emit("set_motor", { idx: 6, pos: 0});
   }
 
+  if (window.PiboDev) PiboDev.enter(name);   // [기기] 칸에 있는 동안만 센서를 읽는다(devpanel.js, 261216)
   $("h4#content_header").text(name.toUpperCase());
   $("nav").find("button").removeClass("menu-selected");
   $(`button[name=${name}]`).addClass("menu-selected");

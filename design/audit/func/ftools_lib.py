@@ -189,3 +189,54 @@ class Sock:
       self.c.disconnect()
     except Exception:
       pass
+
+
+class FakeMCU:
+  """부팅 서비스(booting.py, 8080)의 /device/<패킷> 흉내 — 도구 [기기] 칸(261216)이 묻는 곳.
+  state 를 바꾸면 #40(pir-touch-dc-button)·#15(배터리)·#14(어댑터) 응답이 바뀌고, 받은 패킷은 logf 에 한 줄씩 남는다"""
+
+  def __init__(self, port):
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import urllib.parse
+    self.port = port
+    self.state = {'pir': '', 'touch': '', 'battery': '76', 'dc': 'on'}
+    fd, self.logf = tempfile.mkstemp(prefix=f'fakemcu_{port}_', suffix='.jsonl')
+    os.close(fd)
+    me = self
+
+    class H(BaseHTTPRequestHandler):
+      def do_GET(self):
+        pkt = urllib.parse.unquote(self.path.split('/device/', 1)[-1])
+        with open(me.logf, 'a') as f:
+          f.write(json.dumps({'t': time.time(), 'pkt': pkt}) + '\n')
+        code = pkt.strip('#!').split(':')[0]
+        st = me.state
+        body = {'40': f"40:{st['pir']}-{st['touch']}-{st['dc']}-", '15': f"15:{st['battery']}", '14': f"14:{st['dc']}"}.get(code, f'{code}:ok')
+        data = json.dumps(body).encode()
+        self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(data)))
+        self.end_headers(); self.wfile.write(data)
+
+      def log_message(self, *a):
+        pass
+
+    self.httpd = ThreadingHTTPServer(('127.0.0.1', port), H)
+    threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+  @property
+  def url(self):
+    return f'http://127.0.0.1:{self.port}/device/'
+
+  def mark(self):
+    with open(self.logf) as f:
+      return sum(1 for _ in f)
+
+  def sent(self, since=0):
+    with open(self.logf) as f:
+      return [json.loads(l)['pkt'] for l in f.read().splitlines()[since:] if l]
+
+  def close(self):
+    try:
+      self.httpd.shutdown()
+      os.unlink(self.logf)
+    except Exception:
+      pass
