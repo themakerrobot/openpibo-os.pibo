@@ -29,9 +29,9 @@ for k in $SEL; do
   t0=$(date +%s)
   PY="$PY" "$PY" "design/audit/func/$s" $PIBRAIN > "$OUT/$k.log" 2>&1
   r=$?
-  n_ok=$(grep -c ' OK' "$OUT/$k.log"); n_fail=$(grep -c ' FAIL' "$OUT/$k.log")
+  n_ok=$(grep -cE '^F-[^ ]+ OK' "$OUT/$k.log"); n_fail=$(grep -cE '^F-[^ ]+ FAIL' "$OUT/$k.log")   # 항목 줄만(요약 줄의 'FAIL 0' 은 안 센다)
   echo "   OK $n_ok · FAIL $n_fail · 끝 코드 $r · $(( $(date +%s) - t0 ))초 → $OUT/$k.log"
-  grep ' FAIL' "$OUT/$k.log" | head -20 | sed 's/^/   /'
+  grep -E '^F-[^ ]+ FAIL' "$OUT/$k.log" | head -20 | sed 's/^/   /'
   [ "$r" != 0 ] || [ "$n_fail" != 0 ] && fail=1
 done
 echo "== 기능 전수 조사: $([ $fail = 0 ] && echo 'FAIL 0' || echo 'FAIL 있음')"

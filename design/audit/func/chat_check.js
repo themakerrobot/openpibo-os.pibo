@@ -223,7 +223,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.click('#retry_bt').catch(() => {});
     await ready(20000).catch(() => {});
     const s10b = await page.evaluate(() => ({ status: document.getElementById('status').hidden, send: document.getElementById('send_bt').disabled }));
-    rep(s10.retry && /켜지 못했어요/.test(s10.st) && s10.send && s10b.status && !s10b.send, '서비스 실패 → 안내 + [다시 켜기] → 다시 준비', JSON.stringify({ s10, s10b }));
+    // 감정 모델은 서버가 꺼져도 낱말 규칙으로 대답하므로 [보내기]가 열려 있어야 한다(261216)
+    rep(s10.retry && /켜지 못했어요/.test(s10.st) && !s10.send && s10b.status && !s10b.send, '서비스 실패(감정 모델) → 안내 + [다시 켜기] · 보내기는 열림(낱말 규칙) → 다시 준비', JSON.stringify({ s10, s10b }));
 
     // 11. 새로 고쳐도 고른 모델 그대로
     await page.reload({ waitUntil: 'load' });

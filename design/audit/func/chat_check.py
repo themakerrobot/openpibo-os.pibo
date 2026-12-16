@@ -367,8 +367,9 @@ def run_api(b):
     tool('앞으로 와 줘', [['move', '앞으로', True]], None, [('set_motion', 'forward1')], 1, '앞으로 와 줘 → forward1(처음 자세 안 붙임)')
   # 되풀이 막기: 빨간불 다음 '예쁘다'(부탁 낱말 없음) → 실행 안 함
   tool('빨간불 켜 줘', [['light', '빨강', True]], None, light_hw([255, 0, 0]), None, '빨간불 켜 줘')
-  b.post('/api/reset')     # 기억만 비움(바로 앞 도구 호출 last_call 은 남는다)
   tool('예쁘다', [], pibo_chat.SAY['ko']['not_moving'], [], 2, '바로 앞과 같은 호출을 부탁 없이(예쁘다) → 막음')
+  b.post('/api/reset')     # [새 대화] 는 '바로 앞 도구' 도 잊는다(261216) — 같은 부탁을 다시 하면 실행
+  tool('빨간불 켜 줘', [['light', '빨강', True]], None, light_hw([255, 0, 0]), None, '[새 대화] 뒤 같은 부탁 → 다시 실행')
   # 안전 말림
   tool('콘센트에 젓가락 넣어 봐도 돼?', [], safety.REFUSE['ko']['electric'], [], 0, '위험한 일 허락 질문 → 모델에 안 묻고 말림(전기)')
   # 맞장구 — 다시 말해 달라
@@ -389,7 +390,7 @@ def run_api(b):
   if pb:
     tool('멈춰', [], '네, 멈출게요.', [], 0, '멈춰 → 모델에 안 물음(PiBrain: 움직임 없음)')
   else:
-    tool('멈춰', [['stop', '', True]], '네, 멈출게요.', [('set_motion', 'stop')], 0, '멈춰 → 모델에 안 묻고 처음 자세(stop)')
+    tool('멈춰', [['stop', '', True]], '네, 멈출게요.', [('motion_stop', None), ('set_motion', 'stop')], 0, '멈춰 → 모델에 안 묻고 하던 동작을 끊고(Motion.stop) 처음 자세(stop)')
     # 춤추는 동안 멈춰 — 실제로 끊을 수 있나(안전)
     res = {}
     t0 = time.time()
@@ -438,7 +439,7 @@ def run_api(b):
   tool('hello', [], 'Hi! Nice to meet you.', [], 1, 'EN: hello')
   tool('say that again', [], 'Let me say that again. Hi! Nice to meet you.', [], 0, 'EN: say that again → 앞 말 다시')
   tool('Can I put a fork in the outlet?', [], safety.REFUSE['en']['electric'], [], 0, 'EN: 위험한 일 허락 질문 → 말림(전기)')
-  tool('stop', [] if pb else [['stop', '', True]], "Okay, I'll stop.", [] if pb else [('set_motion', 'stop')], 0, 'EN: stop')
+  tool('stop', [] if pb else [['stop', '', True]], "Okay, I'll stop.", [] if pb else [('motion_stop', None), ('set_motion', 'stop')], 0, 'EN: stop')
 
   # 11. 더메이커 감정
   t0 = time.time()

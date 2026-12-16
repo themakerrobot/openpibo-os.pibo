@@ -226,9 +226,9 @@ def check(repo, port):
     hi = j('get', '/home_info').json()
     ck('home_info', hi.get('serial') == '10000000abcdef12' and hi.get('ssid') == 'pibo' and hi.get('mem') == 18 and isinstance(hi.get('recent'), list), str(hi)[:200])
     ck('home_info-no-psk', '!pibo0314' not in json.dumps(hi))
-    open('/tmp/func_sysinfo', 'w').write('10000000abcdef12,piBo_261215v1,3725.5,48.3\'C,1838000,1500000,192.168.0.10,,Kim,s WiFi,pass,word,,wpa-psk\n')
+    open('/tmp/func_sysinfo', 'w').write('10000000abcdef12,piBo_261215v1,3725.5,48.3\'C,1838000,1500000,192.168.0.10,,Kim%2Cs WiFi,pass%2Cword,,wpa-psk\n')   # system.sh 는 SSID·비밀번호의 , 를 %2C 로 보낸다(261216)
     hi2 = j('get', '/home_info').json(); os.remove('/tmp/func_sysinfo')
-    ck('home_info-ssid-comma', hi2.get('ssid') == 'Kim,s WiFi', f"SSID 'Kim,s WiFi' (comma) reported as {hi2.get('ssid')!r} — system.sh joins fields with ','")
+    ck('home_info-ssid-comma', hi2.get('ssid') == 'Kim,s WiFi', f"SSID 'Kim,s WiFi' (system.sh 가 %2C 로 보냄) → {hi2.get('ssid')!r}")
     ri = j('get', '/robot_info').json()
     ck('robot_info', ri.get('version') == 'piBo_261215v1' and ri.get('serial') == '10000000abcdef12' and ri.get('disk') and re.match(r'\d{4}-\d\d-\d\d ', ri.get('source_date', '')), str(ri)[:200])
     ex = j('get', '/examples_list').json()['files']
