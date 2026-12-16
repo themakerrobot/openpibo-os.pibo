@@ -1,0 +1,6 @@
+#!/bin/sh
+# 가짜 arecord: 마지막 인자(파일)에 짧은 wav 를 쓴다(마이크가 있는 것처럼). 표준출력으로 흘리면(-t raw, 파일 없음) 조용히 끝
+[ -n "$FUNC_LOG" ] && echo "arecord $*" >> "$FUNC_LOG"
+for last; do :; done
+case "$last" in /*|*.wav) cp /home/pi/openpibo-os/kids/sounds/ding.wav "$last" 2>/dev/null;; esac
+exit 0

@@ -1,0 +1,3 @@
+#!/bin/sh
+[ -n "$FUNC_LOG" ] && echo "espeak $*" >> "$FUNC_LOG"
+exit 0

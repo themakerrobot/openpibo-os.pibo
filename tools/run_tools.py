@@ -407,7 +407,10 @@ async def tts(sid, d=None):
   err = await asyncio.to_thread(pibo.tts, d)
   if cold:
     await emit('voice_state', pibo.voice_state)
-  await emit('tts_status', {'ok': err is None, 'error': err or ''})
+  if err == 'stopped':      # [정지]로 끊김 — '다 말했어요' 로 덮지 않는다(261216)
+    await emit('tts_status', {'ok': True, 'stopped': True, 'error': ''})
+  else:
+    await emit('tts_status', {'ok': err is None, 'error': err or ''})
 
 @app.sio.on('tts_stop')
 async def tts_stop(sid, d=None):

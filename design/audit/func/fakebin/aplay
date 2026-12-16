@@ -1,0 +1,7 @@
+#!/bin/sh
+[ -n "$FUNC_LOG" ] && echo "aplay $*" >> "$FUNC_LOG"
+if [ "aplay" = sudo ]; then
+  case "$1" in nmcli|bash|sh|reboot|shutdown|systemctl|pkill|python3|kill|rm|cp|chown) ;; esac
+  [ "$1" = nmcli ] && [ "$2 $3" = "connection up" ] && exit ${UP_RC:-0}
+fi
+exit 0

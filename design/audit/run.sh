@@ -9,11 +9,12 @@ PIBRAIN="${1:-}"
 shift || true
 PY="${PY:-python3}"
 OUT="design/audit/out"
-QUICK=""; FETCH=""
+QUICK=""; FETCH=""; FUNC=1
 for a in "$@"; do
   case "$a" in
     --quick) QUICK="--quick" ;;
     --no-fetch) FETCH="--no-fetch" ;;
+    --no-func) FUNC=0 ;;
     *) echo "모르는 옵션: $a"; exit 2 ;;
   esac
 done
@@ -41,7 +42,13 @@ PY="$PY" node design/audit/browser_check.js "$IP" "$PIBRAIN" "$OUT" $QUICK
 b=$?
 
 [ -n "$started" ] && { kill "$started" 2>/dev/null; wait "$started" 2>/dev/null; }
+f=0
+if [ "$FUNC" = 1 ]; then
+  echo "== F: 기능 실행 (약 1.5시간)"
+  PY="$PY" bash design/audit/func/run_all.sh $PIBRAIN
+  f=$?
+fi
 echo
-echo "== 끝: 파일 검사 $([ $s = 0 ] && echo OK || echo FAIL) · 화면 검사 $([ $b = 0 ] && echo OK || echo FAIL)"
+echo "== 끝: 파일 검사 $([ $s = 0 ] && echo OK || echo FAIL) · 화면 검사 $([ $b = 0 ] && echo OK || echo FAIL) · 기능 실행 $([ $FUNC = 0 ] && echo '안 함' || ([ $f = 0 ] && echo OK || echo FAIL))"
 echo "   사람이 볼 것: AUDIT.md 의 M·D 항목, 캡처 $OUT/"
-[ $s = 0 ] && [ $b = 0 ]
+[ $s = 0 ] && [ $b = 0 ] && [ $f = 0 ]

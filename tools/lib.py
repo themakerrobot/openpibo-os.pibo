@@ -314,8 +314,19 @@ class Pibo:
   # 온디바이스 TTS(SpeechOnDevice) 목소리. PiBrain 도구와 같은 10가지(m1~m5 남성, f1~f5 여성)
   OD_VOICES = ("m1", "m2", "m3", "m4", "m5", "f1", "f2", "f3", "f4", "f5")
 
+  _tts_lock = Lock()
+  _tts_stopped = False
+
   def tts(self, d):
-    """말하기. 성공하면 None, 실패하면 문구 키 또는 오류 글을 돌려준다(도구 화면이 t() 로 번역해 보인다)"""
+    """말하기. 성공하면 None, [정지]로 끊겼으면 'stopped', 실패하면 문구 키 또는 오류 글(도구 화면이 t() 로 번역해 보인다).
+    다 말한 뒤에 돌아온다. 말하는 중에 또 부르면 앞의 말을 끊고 차례로(261216 — 같은 파일을 덮어쓰며 두 소리가 겹쳤다)"""
+    self.aud.stop()
+    with self._tts_lock:
+      self._tts_stopped = False
+      err = self._tts(d)
+      return 'stopped' if err is None and self._tts_stopped else err
+
+  def _tts(self, d):
     voice_type = d['voice_type']
     volume = d['volume']
     filename = "/home/pi/myaudio/tts.wav"
@@ -335,7 +346,7 @@ class Pibo:
         # 서버 TTS(oe-sapi)는 제거됐다
         logging.error(f'[tts] unsupported voice_type: {voice_type}')
         return 'tts_err_voice'   # 문구 키 — 화면(tools/static/ko2en.js)이 번역한다
-      self.aud.play(filename=filename, volume=volume)
+      self.aud.play(filename=filename, volume=volume, background=False)   # 다 말한 뒤에 돌아온다(261216 — 전엔 바로 '다 말했어요'가 뜨고 두 번 누르면 같은 파일을 덮어써 겹쳤다)
     except Exception as ex:
       logging.error(f'[tts] Error: {ex}')
       return str(ex)
@@ -358,6 +369,7 @@ class Pibo:
       return self.voice_state
 
   def tts_stop(self):
+    self._tts_stopped = True
     self.aud.stop()
 
   def stt_warm(self):
@@ -447,7 +459,7 @@ class Pibo:
       return self.motion_p
 
     self.motion_p = []
-    if 'init_def' in a and 'init' in a:
+    if a.get('init_def') == 1 and 'init' in a:   # 라이브러리 set_motion 과 같게 — init_def 0 이면 처음 자세 줄을 넣지 않는다(261216)
       self.motion_p.append({'d':a['init'], 'seq':0})
     if 'pos' in a:
       for item in a['pos']:
