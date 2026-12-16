@@ -57,6 +57,7 @@
 
   /* ── 불빛 ─────────────────────────────────────────── */
   const OFF = [0, 0, 0];
+  const EYE_OFF = '#a3a8b0';   // 꺼진 눈 고리(회색)
   const eyes = { r: OFF.slice(), l: OFF.slice() };   // 로봇 눈 색(보낸 것과 같다)
   let mode = 'both', target = 'r';
   const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
@@ -64,8 +65,8 @@
     ['r', 'l'].forEach((k) => {
       const b = document.querySelector('.dv-eye--' + k); if (!b) return;   // 왼쪽 사진의 눈
       const c = eyes[k], on = c.some((v) => v > 0);
-      b.style.setProperty('--eye', on ? hex(c) : 'transparent');   // 꺼지면 사진의 고리 그대로
-      b.style.setProperty('--pupil', on ? '#1d1d1f' : 'transparent');   // 켜지면 가운데는 검게(사진의 하늘색 테가 비치지 않게)
+      b.style.setProperty('--eye', on ? hex(c) : EYE_OFF);   // 꺼지면 회색 고리(사진의 하늘색 고리는 켜진 것처럼 보여서 — 261216 사용자)
+      b.style.setProperty('--pupil', '#1d1d1f');            // 가운데 검은 부분은 늘 검게
       b.setAttribute('aria-pressed', mode === 'both' || target === k ? 'true' : 'false');
     });
     const c = eyes[target];
