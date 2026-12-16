@@ -168,7 +168,7 @@ const SRC_NAME = { image: '이미지', hand: '손', face: '얼굴', pose: '포�
       const tests = [];
       for (const [file, cls] of I.test) {
         ctl('cam0', file);
-        await waitFrames(3);
+        await waitFrames(8);   // 실제 카메라처럼 같은 장면을 여러 장 — 영상(VIDEO) 모드가 앞 사진에서 넘어온 추적을 털어 내게(261216)
         await sleep(500);
         const b = await bars('#test_bars');
         const ans = await page.textContent('#test_answer');
@@ -489,7 +489,7 @@ const SRC_NAME = { image: '이미지', hand: '손', face: '얼굴', pose: '포�
       const gone = await pg.waitForFunction(() => { const b = document.querySelector('.pb-banner'); return !b || b.hidden || !b.offsetParent; }, null, { timeout: 30000 }).then(() => true, () => false);
       const cnt1 = await pg.evaluate(() => [...document.querySelectorAll('[data-count]')].map((e) => e.textContent).join(','));
       rep(ban && /꺼졌어요/.test(ban.text) && ban.acts[0] === '다시 켜기' && hits.some((u) => /\/classifier\?enable=on/.test(u)) && gone && pg.url() === url0 && cnt0 === cnt1,
-        '서버가 꺼지면 배너 → [다시 켜기] → 같은 페이지에서 다시 붙음 · 모은 예시 그대로', JSON.stringify({ ban, gone, hits: hits.slice(0, 3), cnt0, cnt1 }));
+        '서버가 꺼지면 배너 → [다시 켜기] → 같은 페이지에서 다시 붙음 · 모은 예시 그대로', JSON.stringify({ ban, gone, on: hits.filter((u) => /enable=on/.test(u)).length, hits: hits.filter((u) => !/lease/.test(u)).slice(0, 5), url: pg.url() === url0, cnt0, cnt1 }));
     }
     rep(errors.length === 0, '화면 오류(pageerror) 없음', errors.slice(0, 5).join(' | '));
   } catch (e) {
