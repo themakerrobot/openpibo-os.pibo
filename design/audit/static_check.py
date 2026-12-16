@@ -24,7 +24,9 @@ RESULTS = []          # (id, 이름, 상태, [자세한 줄])
 EXEC = {
   'pibo': {'design/sync.sh', 'docs/build.sh', 'manual/build.sh', 'manual/render_pdf.py', 'system/booting.py', 'system/conwifi.sh',
            'system/hotspot.sh', 'system/init', 'system/network_disp.py', 'system/setup_country.sh', 'system/setup_openpibo_src.sh',
-           'system/system.sh', 'tools/static/index.js'},
+           'system/system.sh', 'tools/static/index.js',
+           # 기능 전수 조사(F)의 가짜 명령·장치(261216)
+           'design/audit/func/dummy/system.sh', 'design/audit/func/fakebin/amixer', 'design/audit/func/fakebin/aplay', 'design/audit/func/fakebin/arecord', 'design/audit/func/fakebin/espeak', 'design/audit/func/fakebin/nmcli', 'design/audit/func/fakebin/pkill', 'design/audit/func/fakebin/play', 'design/audit/func/fakebin/reboot', 'design/audit/func/fakebin/servo', 'design/audit/func/fakebin/shutdown', 'design/audit/func/fakebin/sox', 'design/audit/func/fakebin/sudo', 'design/audit/func/fakebin/systemctl', 'design/audit/func/fakehw/bin/_fakebin.py'},
   'pibrain': {'design/sync.sh', 'docs/build.sh', 'system/booting.py', 'system/clear_disp.py', 'system/conwifi.sh', 'system/hotspot.sh',
               'system/init', 'system/network_disp.py', 'system/setup_country.sh', 'system/setup_openpibo_src.sh', 'system/system.sh',
               'test/test'},
@@ -192,7 +194,7 @@ def s4(repos):
       for k in d['half']:
         bad.append(f'{name}/{a}: {k} 에 ko·en 둘 다 없다')
     for f in files(repo, '*.js', '*.html', '*.py'):
-      if SKIP_DIRS.search(f) or f.endswith('ko2en.js') or f.endswith('.min.js') or f.startswith('docs/') or f == 'ide/static/launch.html':
+      if SKIP_DIRS.search(f) or f.endswith('ko2en.js') or f.endswith('.min.js') or f.startswith('docs/') or f.startswith('design/audit/') or f == 'ide/static/launch.html':   # 시험 스크립트는 여러 앱 화면의 t() 를 부른다
         continue
       app = 'tools' if f.startswith('tools/') else 'classifier' if f.startswith('classifier/') else 'ide'
       src = open(os.path.join(repo, f), encoding='utf-8', errors='replace').read()
