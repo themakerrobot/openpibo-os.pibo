@@ -954,8 +954,8 @@ body.pb-v2 .dv-fig { position: relative; width: 100%; max-width: 300px; margin: 
 body.pb-v2 .dv-fig > img { display: block; width: 100%; height: auto; pointer-events: none; }
 /* 눈: 가운데 검은 부분은 사진 그대로, 바깥 고리만 LED 색(실물처럼 — 261216 사용자). 꺼지면 고리도 사진 그대로 */
 body.pb-v2 #article_device .dv-fig > button.dv-eye { position: absolute; top: 19.4%; width: 9.4% !important; min-width: 0 !important; padding: 9.4% 0 0 !important; height: 0 !important; min-height: 0 !important; margin: -4.7% 0 0 -4.7% !important;
-  border-radius: 50% !important; border: 0 !important; background: radial-gradient(circle closest-side, var(--pupil, transparent) 0 64%, var(--eye, transparent) 66%, var(--eye, transparent) 100%) !important;
-  box-shadow: 0 0 12px 2px var(--eye-glow, transparent) !important; cursor: pointer; }
+  border-radius: 50% !important; border: 0 !important; background: radial-gradient(circle closest-side, var(--pupil, transparent) 0 64%, var(--eye, transparent) 64% 100%, transparent 100%) !important;
+  box-shadow: none !important; cursor: pointer; }   /* 번지지 않게 — 빛 번짐(그림자)·흐린 경계 없음(261216 사용자) */
 body.pb-v2 #article_device .dv-fig > .dv-eye--r { left: 41.6%; } body.pb-v2 #article_device .dv-fig > .dv-eye--l { left: 58.4%; }
 body.pb-v2 #article_device .dv-fig[data-mode="each"] > button.dv-eye[aria-pressed="true"] { outline: 3px solid var(--v2-accent); outline-offset: 5px; }
 body.pb-v2 .dv-chest { position: absolute; left: 46.0%; top: 44.5%; width: 8.5%; height: auto; border-radius: 2px; image-rendering: pixelated; background: #000; }
@@ -1000,12 +1000,6 @@ body.pb-v2 .sn-log__empty { color: var(--v2-ink-3); justify-content: center; tex
 
 /* LED: 두 눈(누르면 그 눈을 고름) · 색 · R·G·B · 빠른 색 */
 body.pb-v2 .ld-mode { margin-bottom: 4px; align-self: flex-start; }
-body.pb-v2 .ld-face { display: flex; justify-content: center; gap: 28px; padding: 12px; border-radius: 12px; background: var(--v2-sunken); }
-body.pb-v2 .ld-eye { display: grid; justify-items: center; gap: 6px; padding: 4px; background: transparent !important; border: 0 !important; box-shadow: none !important; cursor: pointer; height: auto !important; }
-body.pb-v2 .ld-eye > i { width: 60px; height: 60px; border-radius: 50%; display: block; background: var(--eye, #000); border: 5px solid #2a2a2a; box-shadow: 0 0 18px var(--eye-glow, transparent); }
-body.pb-v2 .ld-eye > span { font-size: var(--fs-xs); font-weight: 700; color: var(--v2-ink-2); }
-body.pb-v2 .ld-face[data-mode="each"] .ld-eye[aria-pressed="true"] > i { outline: 3px solid var(--v2-accent); outline-offset: 3px; }
-body.pb-v2 .ld-face[data-mode="each"] .ld-eye[aria-pressed="true"] > span { color: var(--v2-accent-ink); }
 body.pb-v2 .ld-hint { margin: 0 0 var(--sp-3); font-size: var(--fs-xs); color: var(--v2-ink-3); }
 body.pb-v2 .ld-pick { display: flex; gap: var(--sp-3); align-items: center; }
 body.pb-v2 .ld-pick__color { display: grid; justify-items: center; gap: 2px; font-size: var(--fs-xs); color: var(--v2-ink-2); flex: none; }
@@ -1020,12 +1014,13 @@ body.pb-v2 .ld-sw { height: 36px !important; min-width: 0; padding: 0 !important
 body.pb-v2 .ld-sw > i { width: 22px; height: 22px; border-radius: 50%; background: var(--sw); border: 1px solid rgba(0,0,0,.2); }
 body.pb-v2 .ld-sw[aria-pressed="true"] { background: var(--v2-accent-t) !important; border-color: var(--v2-accent) !important; }
 
-/* 버튼 줄: 꽉 찬 버튼은 카드에 하나(켜기 · 화면에 보내기) */
+/* 버튼 줄: 꽉 찬 버튼은 카드에 하나(화면에 보내기). LED 는 색을 고르면 바로 켜지므로 [끄기]만 */
 body.pb-v2 .dv-btns { margin-top: var(--sp-3); display: flex; gap: 8px; }
 body.pb-v2 .dv-btns > button { height: var(--ctl-md); padding: 0 14px; }
-body.pb-v2 #ld_apply, body.pb-v2 #ol_send { flex: 1 1 auto; background: var(--v2-dark) !important; color: var(--v2-on-dark); border-color: transparent; box-shadow: var(--v2-btn-sh); font-weight: 700; }
-body.pb-v2 #ld_apply:hover, body.pb-v2 #ol_send:hover { background: var(--v2-dark-hov) !important; }
-body.pb-v2 #ld_apply > i, body.pb-v2 #ol_send > i { color: inherit; }
+body.pb-v2 #ld_off { flex: 1 1 auto; }
+body.pb-v2 #ol_send { flex: 1 1 auto; background: var(--v2-dark) !important; color: var(--v2-on-dark); border-color: transparent; box-shadow: var(--v2-btn-sh); font-weight: 700; }
+body.pb-v2 #ol_send:hover { background: var(--v2-dark-hov) !important; }
+body.pb-v2 #ol_send > i { color: inherit; }
 
 /* 화면: 128x64 흑백 미리보기(픽셀 그대로) · 글자 · 크기·위치 */
 body.pb-v2 .ol-screen { padding: 10px; border-radius: 12px; background: #101317; }

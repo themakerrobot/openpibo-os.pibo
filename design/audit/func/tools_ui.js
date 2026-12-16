@@ -313,17 +313,23 @@ async function pibo(browser, lang) {
   const dvs = await page.evaluate(() => ({ touch: document.getElementById('sn_touch').dataset.on, pir: document.getElementById('sn_pir').dataset.on,
     batt: document.getElementById('sn_batt_val').textContent, dc: !document.getElementById('sn_dc').hidden, log: document.querySelectorAll('#sn_log > li time').length,
     tabs: [...document.querySelectorAll('.dv-tabs > button')].map((b) => b.textContent.trim()), panel: document.getElementById('article_device').dataset.panel }));
+  const eyes0 = await page.evaluate(() => [...document.querySelectorAll('.dv-eye')].map((b) => b.style.getPropertyValue('--eye')));
+  ck(`${P}D0`, mcuSent(mm).includes('#20:0,0,0!') && eyes0.join() === 'transparent,transparent' && !(await page.$('#ld_apply')),
+     `[기기] 칸에 들어오면 로봇 눈을 끄고(#20:0,0,0) 사진 눈도 꺼진 상태 · [켜기] 없음 ${eyes0} ${JSON.stringify(mcuSent(mm))}`);
   ck(`${P}D1`, mcuSent(mm).includes('#30:on!') && dvs.touch === '1' && dvs.pir === '0' && dvs.batt === '76%' && dvs.dc && dvs.log === 1 && dvs.tabs.length === 3 && dvs.panel === 'led',
      `[기기] 칸 → 인체감지 켜기 · 머리 터치 배지 켜짐 · 배터리 76% · 충전 중 · 감지 기록 1줄 · 오른쪽 탭 ${dvs.tabs} ${JSON.stringify(dvs)}`);
   mm = mcuMark();
   await page.click('#ld_presets .ld-sw[data-rgb="255,0,0"]'); await sleep(400);
   await page.click('.ld-mode__bt[data-mode=each]'); await page.$eval('.dv-eye--l', (b) => b.click());
   await page.click('#ld_presets .ld-sw[data-rgb="0,0,255"]'); await sleep(400);
-  await page.click('#ld_off'); await sleep(400);
+  await page.$eval('#ld_g', (e) => { e.value = '255'; e.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(400);
   const eyes = await page.evaluate(() => [...document.querySelectorAll('.dv-eye')].map((b) => b.style.getPropertyValue('--eye')));
+  await page.click('#ld_off'); await sleep(400);
+  const eyesOff = await page.evaluate(() => [...document.querySelectorAll('.dv-eye')].map((b) => b.style.getPropertyValue('--eye')));
   const ledSent = mcuSent(mm).filter((p) => /^#2[03]:/.test(p));
-  ck(`${P}D2`, JSON.stringify(ledSent) === JSON.stringify(['#20:255,0,0!', '#23:255,0,0,0,0,255!', '#20:0,0,0!']) && eyes[0] === '#ff0000' && eyes[1] === '#0000ff',
-     `LED 빠른 색 → 두 눈 빨강 #20 · 한쪽씩 왼쪽 눈 파랑 → #23(앞 3칸 오른쪽 눈) · 끄기 · 사진 눈 색 ${eyes} ${JSON.stringify(ledSent)}`);
+  ck(`${P}D2`, JSON.stringify(ledSent) === JSON.stringify(['#20:255,0,0!', '#23:255,0,0,0,0,255!', '#23:255,0,0,0,255,255!', '#20:0,0,0!']) && eyes[0] === '#ff0000' && eyes[1] === '#00ffff'
+       && eyesOff.join() === 'transparent,transparent',
+     `LED 색을 고르면 바로 보냄 — 빠른 색 두 눈 빨강 #20 · 한쪽씩 왼쪽 눈 파랑 #23(앞 3칸 오른쪽 눈) · G 막대 → 하늘색 · [끄기] → 사진 눈도 꺼짐 ${eyes} ${eyesOff} ${JSON.stringify(ledSent)}`);
   await page.click('.dv-tabs > button[data-panel=oled]'); await sleep(300);
   await page.fill('#ol_text', lang === 'ko' ? '안녕 파이보' : 'Hello piBo'); await sleep(200);
   await page.click('#ol_send'); await sleep(900);

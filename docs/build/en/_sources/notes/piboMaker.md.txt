@@ -81,7 +81,7 @@ Try piBo's features one at a time, without code. Pick [Motion], [Camera], [Speec
   what it heard as text (up to 10 seconds, processed on piBo). [Use as text to speak] puts that text into the box on the left so piBo can say it back.
   The first time takes a few seconds while speech recognition loads. [Record] records piBo's microphone and [Play again] plays it back
 - **Device**: the piBo photo on the left shows the eye LEDs, the chest screen and the sensors at a glance; the [LED | Screen | Sensors] tabs on the right control them.
-  **LED** sets both eyes or one eye at a time (tap an eye in the photo) with [Turn on] or [Turn off]; **Screen** sends text with a size and position to the chest screen, then [Clear screen] or [Reset robot screen];
+  **LED** sets both eyes or one eye at a time (tap an eye in the photo) lights up as soon as you pick a color and [Turn off] turns it off (the eyes start off when you open this tab); **Screen** sends text with a size and position to the chest screen, then [Clear screen] or [Reset robot screen];
   **Sensors** logs each head touch and motion detection (read every second). Battery % and charging are shown under the photo
 
 (app-classifier)=
