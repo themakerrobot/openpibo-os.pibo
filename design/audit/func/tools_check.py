@@ -745,6 +745,14 @@ def pibo_device():
     ck(f'{D}4', sent == ['#20:255,140,0!', '#23:0,120,255,255,140,0!', '#20:255,0,0!', '#20:0,0,0!']
        and a.get('kind') == b.get('kind') == cc.get('kind') == 'ok' and e.get('key') == e2.get('key') == 'dev_fail' and f_.get('key') == 'ld_off_done',
        f'LED 두 눈 같이 #20 · 따로 #23(앞 3칸 오른쪽 눈) · 범위 밖 0~255 로 · 개수 틀림·글자 → dev_fail(안 보냄) · 끄기 #20:0,0,0 {sent}')
+    # 부팅 서비스가 켜지는 중(업데이트 직후 — /device 가 답하지 않음)이면 LED 는 dev_wait 로 알리고, 뜨면 다시 된다(261216 기기)
+    mcu.down = True
+    i = c.n(); c.emit('led', {'rgb': [255, 0, 0]}); w1 = st(i, 'led')
+    i = c.n(); c.emit('led_off'); w2 = st(i, 'led')
+    mcu.down = False
+    m = mcu.mark(); i = c.n(); c.emit('led', {'rgb': [0, 255, 0]}); w3 = st(i, 'led')
+    ck(f'{D}6', w1.get('key') == w2.get('key') == 'dev_wait' and w1.get('kind') == 'err' and w3.get('key') == 'ld_on_done' and mcu.sent(m) == ['#20:0,255,0!'],
+       f'부팅 서비스가 답하지 않으면 LED·끄기 → dev_wait(알림) · 뜬 뒤엔 바로 됨 {w1} {w2} {w3}')
     # 가슴 화면
     png = os.path.join(s.w, 'lcd.png')
     i = c.n(); c.emit('oled_text', {'text': '안녕\nHello', 'size': 16, 'x': 4, 'y': 10}); a = st(i, 'oled')

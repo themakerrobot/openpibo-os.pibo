@@ -541,8 +541,10 @@ sensor_task = None
 async def sensor_loop():
   global sensor_task
   try:
-    await asyncio.to_thread(devpanel.pir, True)
+    pir_on = False
     while sensor_sids:
+      if not pir_on:   # 부팅 서비스가 아직 안 떴으면 다음 바퀴에 다시(261216)
+        pir_on = await asyncio.to_thread(devpanel.pir, True)
       try:
         d = await asyncio.to_thread(devpanel.read)
       except Exception as ex:
@@ -580,14 +582,21 @@ async def led(sid, d=None):
   try:
     await asyncio.to_thread(devpanel.led, (d or {}).get('rgb'))
     await dev_status(sid, 'led', 'ld_on_done', 'ok')
+  except RuntimeError as ex:   # 부팅 서비스가 답하지 않음(켜지는 중 등)
+    logging.error(f'[led] {ex}')
+    await dev_status(sid, 'led', 'dev_wait', 'err')
   except Exception as ex:
     logging.error(f'[led] {ex}')
     await dev_status(sid, 'led', 'dev_fail', 'err')
 
 @app.sio.on('led_off')
 async def led_off(sid, d=None):
-  await asyncio.to_thread(devpanel.led_off)
-  await dev_status(sid, 'led', 'ld_off_done', 'ok')
+  try:
+    await asyncio.to_thread(devpanel.led_off)
+    await dev_status(sid, 'led', 'ld_off_done', 'ok')
+  except Exception as ex:
+    logging.error(f'[led_off] {ex}')
+    await dev_status(sid, 'led', 'dev_wait', 'err')
 
 @app.sio.on('oled_text')
 async def oled_text(sid, d=None):
