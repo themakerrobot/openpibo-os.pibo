@@ -24,6 +24,19 @@ def _ask(pkt, timeout=2):
   return parts[1].strip() if len(parts) > 1 else ''
 
 
+def _send(pkt, timeout=3):
+  """LED·인체감지처럼 꼭 가야 하는 명령 — 부팅 서비스가 답하지 않으면 RuntimeError.
+  부팅 서비스는 켜질 때 IP 를 기다리는 동안(최대 약 30초) /device 를 받지 않는다(261216 기기 — 업데이트 직후 LED 가 안 켜짐)"""
+  try:
+    r = requests.get(DEVICE_URL + urllib.parse.quote(pkt), timeout=timeout)
+    body = r.json() if r.status_code == 200 else ''
+  except Exception as ex:
+    raise RuntimeError(f'mcu not ready: {ex}')
+  if ':' not in str(body):
+    raise RuntimeError(f'mcu no answer: {body!r}')
+  return str(body).split(':', 1)[1].strip()
+
+
 def _clamp(v, lo, hi, default):
   try:
     v = int(round(float(v)))
@@ -50,8 +63,12 @@ class DevicePanel:
             'dc': _ask('#14:!').upper() == 'ON'}
 
   def pir(self, on):
-    """인체감지 센서 켜기·끄기(블록 [사람이 보이면]이 켜는 것과 같은 명령 #30)"""
-    _ask('#30:on!' if on else '#30:off!')
+    """인체감지 센서 켜기·끄기(블록 [사람이 보이면]이 켜는 것과 같은 명령 #30). 보냈으면 True"""
+    try:
+      _send('#30:on!' if on else '#30:off!')
+      return True
+    except RuntimeError:
+      return False
 
   # ── 눈 LED ────────────────────────────────────────
   def led(self, rgb):
@@ -60,10 +77,10 @@ class DevicePanel:
       raise ValueError('rgb must be 3 or 6 numbers')
     vals = [_clamp(v, 0, 255, 0) for v in rgb]
     code = '20' if len(vals) == 3 else '23'
-    return _ask(f'#{code}:{",".join(str(v) for v in vals)}!')
+    return _send(f'#{code}:{",".join(str(v) for v in vals)}!')
 
   def led_off(self):
-    return _ask('#20:0,0,0!')
+    return _send('#20:0,0,0!')
 
   # ── 가슴 화면(OLED) ───────────────────────────────
   def _get_oled(self):

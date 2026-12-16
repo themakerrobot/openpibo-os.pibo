@@ -200,6 +200,7 @@ class FakeMCU:
     import urllib.parse
     self.port = port
     self.state = {'pir': '', 'touch': '', 'battery': '76', 'dc': 'on'}
+    self.down = False   # True 면 부팅 서비스가 켜지는 중처럼 답하지 않는다(503)
     fd, self.logf = tempfile.mkstemp(prefix=f'fakemcu_{port}_', suffix='.jsonl')
     os.close(fd)
     me = self
@@ -207,6 +208,8 @@ class FakeMCU:
     class H(BaseHTTPRequestHandler):
       def do_GET(self):
         pkt = urllib.parse.unquote(self.path.split('/device/', 1)[-1])
+        if me.down:
+          self.send_response(503); self.send_header('Content-Length', '0'); self.end_headers(); return
         with open(me.logf, 'a') as f:
           f.write(json.dumps({'t': time.time(), 'pkt': pkt}) + '\n')
         code = pkt.strip('#!').split(':')[0]
