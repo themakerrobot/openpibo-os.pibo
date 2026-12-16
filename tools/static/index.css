@@ -953,10 +953,10 @@ body.pb-v2 .dv-log > .sn-log { height: 360px; }
 body.pb-v2 .dv-fig { position: relative; width: 100%; max-width: 300px; margin: 0 auto; user-select: none; }
 body.pb-v2 .dv-fig > img { display: block; width: 100%; height: auto; pointer-events: none; }
 /* 눈: 가운데 검은 부분은 사진 그대로, 바깥 고리만 LED 색(실물처럼 — 261216 사용자). 꺼지면 고리도 사진 그대로 */
-body.pb-v2 #article_device .dv-fig > button.dv-eye { position: absolute; top: 19.4%; width: 9.4% !important; min-width: 0 !important; padding: 9.4% 0 0 !important; height: 0 !important; min-height: 0 !important; margin: -4.7% 0 0 -4.7% !important;
-  border-radius: 50% !important; border: 0 !important; background: radial-gradient(circle closest-side, var(--pupil, transparent) 0 64%, var(--eye, transparent) 64% 100%, transparent 100%) !important;
-  box-shadow: none !important; cursor: pointer; }   /* 번지지 않게 — 빛 번짐(그림자)·흐린 경계 없음(261216 사용자) */
-body.pb-v2 #article_device .dv-fig > .dv-eye--r { left: 41.6%; } body.pb-v2 #article_device .dv-fig > .dv-eye--l { left: 58.4%; }
+body.pb-v2 #article_device .dv-fig > button.dv-eye { position: absolute; top: 19.5%; width: 8.5% !important; min-width: 0 !important; padding: 8.5% 0 0 !important; height: 0 !important; min-height: 0 !important; margin: -4.25% 0 0 -4.25% !important;
+  border-radius: 50% !important; border: 0 !important; background: radial-gradient(circle closest-side, var(--pupil, transparent) 0 68%, var(--eye, transparent) 68% 100%, transparent 100%) !important;
+  box-shadow: none !important; cursor: pointer; }   /* 번지지 않게 — 사진의 눈 고리(폭 66·높이 70px → 지름 8.5%, 검은 부분 68%)에 맞춤, 그림자 없음. 꺼지면 회색(261216 사용자) */
+body.pb-v2 #article_device .dv-fig > .dv-eye--r { left: 41.5%; } body.pb-v2 #article_device .dv-fig > .dv-eye--l { left: 58.45%; }
 body.pb-v2 #article_device .dv-fig[data-mode="each"] > button.dv-eye[aria-pressed="true"] { outline: 3px solid var(--v2-accent); outline-offset: 5px; }
 body.pb-v2 .dv-chest { position: absolute; left: 46.0%; top: 44.5%; width: 8.5%; height: auto; border-radius: 2px; image-rendering: pixelated; background: #000; }
 body.pb-v2 .dv-badge { position: absolute; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
@@ -1016,7 +1016,7 @@ body.pb-v2 .ld-sw[aria-pressed="true"] { background: var(--v2-accent-t) !importa
 
 /* 버튼 줄: 꽉 찬 버튼은 카드에 하나(화면에 보내기). LED 는 색을 고르면 바로 켜지므로 [끄기]만 */
 body.pb-v2 .dv-btns { margin-top: var(--sp-3); display: flex; gap: 8px; }
-body.pb-v2 .dv-btns > button { height: var(--ctl-md); padding: 0 14px; }
+body.pb-v2 .dv-btns > button { height: var(--ctl-md); padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 body.pb-v2 #ld_off { flex: 1 1 auto; }
 body.pb-v2 #ol_send { flex: 1 1 auto; background: var(--v2-dark) !important; color: var(--v2-on-dark); border-color: transparent; box-shadow: var(--v2-btn-sh); font-weight: 700; }
 body.pb-v2 #ol_send:hover { background: var(--v2-dark-hov) !important; }
