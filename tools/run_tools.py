@@ -51,6 +51,11 @@ async def lifespan(app: FastAPI):
   t.daemon = True
   t.start()
   yield
+  if sensor_sids:                       # [기기] 칸을 연 채 서비스가 꺼지면 인체감지를 끈다
+    try:
+      await asyncio.to_thread(devpanel.pir, False)
+    except Exception:
+      pass
 
 try:
   app = FastAPI(lifespan=lifespan)
@@ -526,6 +531,87 @@ async def vision_sleep(sid, d='off'):
     return
   pibo.vision_sleep = True if d == 'on' else False
   return await emit('vision_sleep', 'on' if pibo.vision_sleep else 'off')
+
+# ── [기기] 칸(261216) — 센서 · 눈 LED · 가슴 화면. 몸통은 device_panel.py ──────────────
+from device_panel import DevicePanel
+devpanel = DevicePanel()
+sensor_sids = set()          # [기기] 칸을 보고 있는 화면 — 하나라도 있으면 1초마다 센서를 보내고 인체감지를 켜 둔다
+sensor_task = None
+
+async def sensor_loop():
+  global sensor_task
+  try:
+    await asyncio.to_thread(devpanel.pir, True)
+    while sensor_sids:
+      try:
+        d = await asyncio.to_thread(devpanel.read)
+      except Exception as ex:
+        logging.error(f'[sensor] {ex}')
+        d = {}
+      for sid in list(sensor_sids):
+        await app.sio.emit('sensor', d, to=sid)
+      await asyncio.sleep(1)
+  finally:
+    sensor_task = None
+    try:
+      await asyncio.shield(asyncio.to_thread(devpanel.pir, False))
+    except Exception:
+      pass
+
+@app.sio.on('sensor_watch')
+async def sensor_watch(sid, d='off'):
+  global sensor_task
+  if d == 'on':
+    sensor_sids.add(sid)
+    if sensor_task is None:
+      sensor_task = asyncio.create_task(sensor_loop())
+  else:
+    sensor_sids.discard(sid)
+
+@app.sio.on('disconnect')
+async def on_disconnect(sid, *args):
+  sensor_sids.discard(sid)
+
+async def dev_status(sid, box, key, kind):
+  await app.sio.emit('dev_status', {'box': box, 'key': key, 'kind': kind}, to=sid)
+
+@app.sio.on('led')
+async def led(sid, d=None):
+  try:
+    await asyncio.to_thread(devpanel.led, (d or {}).get('rgb'))
+    await dev_status(sid, 'led', 'ld_on_done', 'ok')
+  except Exception as ex:
+    logging.error(f'[led] {ex}')
+    await dev_status(sid, 'led', 'dev_fail', 'err')
+
+@app.sio.on('led_off')
+async def led_off(sid, d=None):
+  await asyncio.to_thread(devpanel.led_off)
+  await dev_status(sid, 'led', 'ld_off_done', 'ok')
+
+@app.sio.on('oled_text')
+async def oled_text(sid, d=None):
+  d = d if isinstance(d, dict) else {}
+  try:
+    await asyncio.to_thread(devpanel.oled_text, d.get('text', ''), d.get('size', 16), d.get('x', 0), d.get('y', 0))
+    await dev_status(sid, 'oled', 'ol_sent', 'ok')
+  except Exception as ex:
+    logging.error(f'[oled_text] {ex}')
+    await dev_status(sid, 'oled', 'dev_fail', 'err')
+
+@app.sio.on('oled_clear')
+async def oled_clear(sid, d=None):
+  try:
+    await asyncio.to_thread(devpanel.oled_clear)
+    await dev_status(sid, 'oled', 'ol_cleared', 'ok')
+  except Exception as ex:
+    logging.error(f'[oled_clear] {ex}')
+    await dev_status(sid, 'oled', 'dev_fail', 'err')
+
+@app.sio.on('oled_reset')
+async def oled_reset(sid, d=None):
+  await asyncio.to_thread(devpanel.oled_reset)
+  await dev_status(sid, 'oled', 'ol_reset_done', 'ok')
 
 async def emit(key, data, callback=None):
   try:

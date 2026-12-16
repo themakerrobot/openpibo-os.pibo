@@ -10,7 +10,7 @@ FTOOLS_KEEP=1 이면 임시 폴더(서버 기록)를 남긴다. FTOOLS_ONLY=pibo
 """
 import os, sys, json, time, glob, subprocess, io, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ftools_lib import Srv, Sock, ck, finish, lan_ip, PIBO, HERE, PY
+from ftools_lib import Srv, Sock, FakeMCU, ck, finish, lan_ip, PIBO, HERE, PY
 import requests
 import numpy as np
 import cv2
@@ -697,18 +697,88 @@ def pibrain_mic():
     s.cleanup()
 
 
+def pibo_device():
+  """파이보 도구 [기기] 칸(261216) — 센서 · 눈 LED · 가슴 화면. 부팅 서비스(MCU)는 FakeMCU 가 흉내"""
+  mcu = FakeMCU(19314)
+  s = Srv(PIBO, 19313, env={'PIBO_DEVICE_URL': mcu.url}).start()
+  try:
+    c = Sock(s)
+    c.wait('onoff', lambda d: d is True, timeout=15)
+    D = f'{P}-D'
+    # 센서 — 칸을 열면 인체감지 켜고 1초마다 보낸다
+    m = mcu.mark(); i = c.n()
+    c.emit('sensor_watch', 'on')
+    d1 = c.wait('sensor', since=i, timeout=5)
+    time.sleep(2.3)
+    n1 = len(c.since(i, 'sensor'))
+    ck(f'{D}1', '#30:on!' in mcu.sent(m) and d1 == {'touch': False, 'pir': False, 'battery': 76, 'dc': True} and n1 >= 2,
+       f"[기기] 칸 열기 → #30:on(인체감지 켜기) · sensor {d1} · 약 1초마다({n1}번/2.3초)")
+    i = c.n(); mcu.state.update(touch='touch')
+    d2 = c.wait('sensor', lambda d: d.get('touch'), since=i, timeout=4)
+    mcu.state.update(touch='', pir='person')
+    d3 = c.wait('sensor', lambda d: d.get('pir') and not d.get('touch'), since=i, timeout=4)
+    mcu.state.update(pir='', battery='', dc='off')
+    d4 = c.wait('sensor', lambda d: not d.get('pir') and not d.get('dc'), since=i, timeout=4)
+    ck(f'{D}2', bool(d2) and bool(d3) and d4 and d4.get('battery') is None,
+       f'MCU #40 touch → touch True · person → pir True · 배터리 응답 없음 → None · 어댑터 off {d2} {d3} {d4}')
+    # 두 번째 화면이 같이 보다 하나가 끄면 계속, 다 끄면 멈추고 인체감지 끔
+    c2 = Sock(s); c2.wait('onoff', timeout=5)
+    c2.emit('sensor_watch', 'on'); time.sleep(1.5)
+    m = mcu.mark(); c.emit('sensor_watch', 'off'); time.sleep(1.5)
+    still = '#30:off!' not in mcu.sent(m) and any(p == '#40:!' for p in mcu.sent(m))
+    m = mcu.mark(); c2.close(); time.sleep(2.0)
+    off = mcu.sent(m)
+    i = c.n(); time.sleep(1.5)
+    ck(f'{D}3', still and '#30:off!' in off and not c.since(i, 'sensor'),
+       f'한 화면이 끄면 다른 화면 것은 계속 · 마지막 화면이 끊기면 멈추고 #30:off {off[-3:]}')
+    # 눈 LED
+    def st(i, box):
+      return c.wait('dev_status', lambda d: d.get('box') == box, since=i, timeout=4)
+    m = mcu.mark(); i = c.n()
+    c.emit('led', {'rgb': [255, 140, 0]}); a = st(i, 'led')
+    i = c.n(); c.emit('led', {'rgb': [0, 120, 255, 255, 140, 0]}); b = st(i, 'led')
+    i = c.n(); c.emit('led', {'rgb': [300, -5, 'x']}); cc = st(i, 'led')
+    i = c.n(); c.emit('led', {'rgb': [1, 2]}); e = st(i, 'led')
+    i = c.n(); c.emit('led', 'x'); e2 = st(i, 'led')
+    i = c.n(); c.emit('led_off'); f_ = st(i, 'led')
+    sent = mcu.sent(m)
+    ck(f'{D}4', sent == ['#20:255,140,0!', '#23:0,120,255,255,140,0!', '#20:255,0,0!', '#20:0,0,0!']
+       and a.get('kind') == b.get('kind') == cc.get('kind') == 'ok' and e.get('key') == e2.get('key') == 'dev_fail' and f_.get('key') == 'ld_off_done',
+       f'LED 두 눈 같이 #20 · 따로 #23(앞 3칸 오른쪽 눈) · 범위 밖 0~255 로 · 개수 틀림·글자 → dev_fail(안 보냄) · 끄기 #20:0,0,0 {sent}')
+    # 가슴 화면
+    png = os.path.join(s.w, 'lcd.png')
+    i = c.n(); c.emit('oled_text', {'text': '안녕\nHello', 'size': 16, 'x': 4, 'y': 10}); a = st(i, 'oled')
+    lit = 0
+    if os.path.exists(png):
+      im = cv2.imread(png, cv2.IMREAD_GRAYSCALE); lit = int((im > 128).sum()) if im is not None else 0
+      shape = im.shape if im is not None else None
+    i = c.n(); c.emit('oled_text', {'text': 'x' * 500, 'size': 'big', 'x': -9, 'y': 999}); b = st(i, 'oled')
+    i = c.n(); c.emit('oled_clear'); cc = st(i, 'oled')
+    dark = cv2.imread(png, cv2.IMREAD_GRAYSCALE) if os.path.exists(png) else None
+    i = c.n(); c.emit('oled_reset'); r = st(i, 'oled')
+    ck(f'{D}5', a.get('key') == 'ol_sent' and lit > 50 and shape == (64, 128) and b.get('key') == 'ol_sent' and cc.get('key') == 'ol_cleared'
+       and dark is not None and int((dark > 128).sum()) == 0 and r.get('key') == 'ol_reset_done',
+       f'화면에 보내기 → OLED 128x64 에 글자(밝은 점 {lit}) · 이상한 값도 범위 안으로 · 지우기 → 까맣게 · 처음으로 {a} {r}')
+    probs = s.problems()
+    ck(f'{D}API', not probs, '서명·속성 불일치 ' + json.dumps(probs[:4], ensure_ascii=False) if probs else '서명·속성 불일치 0')
+    c.close()
+  finally:
+    s.cleanup(); mcu.close()
+
+
 def run_ui():
   """화면 검사(playwright) — tools_ui.js 가 F-TOOLS-U* · F-BTOOLS-U* 를 찍는다"""
   servers = []
   try:
-    sp = Srv(PIBO, 19330, prepare=lambda h: open(os.path.join(h, '.pibo_volume'), 'w').write('80')).start()
+    mcu = FakeMCU(19334); mcu.state.update(touch='touch')     # [기기] 칸 화면 검사 — 머리를 만진 채로 시작
+    sp = Srv(PIBO, 19330, prepare=lambda h: open(os.path.join(h, '.pibo_volume'), 'w').write('80'), env={'PIBO_DEVICE_URL': mcu.url}).start()
     servers.append(sp)
     sf = Srv(PIBO, 19332, env={'FAKEHW_INIT_FAIL': '1'}).start()
     servers.append(sf)
     sb = Srv(BRAIN, 19331, env={'FAKEHW_MIC': '1'}).start() if BRAIN else None
     if sb:
       servers.append(sb)
-    cfg = {'ip': lan_ip(), 'pibo': {'port': sp.port, 'log': sp.logf, 'ctl': sp.ctlf, 'home': sp.home, 'w': sp.w}, 'pibo_fail': {'port': sf.port},
+    cfg = {'ip': lan_ip(), 'pibo': {'port': sp.port, 'log': sp.logf, 'ctl': sp.ctlf, 'home': sp.home, 'w': sp.w, 'mcu': mcu.logf}, 'pibo_fail': {'port': sf.port},
            'pibrain': sb and {'port': sb.port, 'log': sb.logf, 'ctl': sb.ctlf, 'home': sb.home, 'w': sb.w}}
     r = subprocess.run(['node', os.path.join(HERE, 'tools_ui.js'), json.dumps(cfg)], capture_output=True, text=True, timeout=900,
                        env=dict(os.environ, NODE_PATH=os.environ.get('NODE_PATH', '/opt/node-tools/node_modules')))
@@ -727,6 +797,10 @@ def run_ui():
   finally:
     for s in servers:
       s.cleanup()
+    try:
+      mcu.close()
+    except Exception:
+      pass
 
 
 def section(name, fn):
@@ -739,7 +813,7 @@ def section(name, fn):
 
 if __name__ == '__main__':
   if ONLY in ('', 'pibo'):
-    section(P, pibo_server); section(P, pibo_init_fail); section(P, pibo_corrupt_and_board_fail)
+    section(P, pibo_server); section(P, pibo_init_fail); section(P, pibo_corrupt_and_board_fail); section(P, pibo_device)
   if BRAIN and ONLY in ('', 'pibrain'):
     section(B, pibrain_server); section(B, pibrain_mic)
   if ONLY in ('', 'ui'):

@@ -11,7 +11,7 @@
 
     <!-- <link rel="manifest" href="../static/manifest.json" /> -->
     <link rel="stylesheet" href="../static/all.min.css?ver=240110v1" type="text/css" />
-    <link rel="stylesheet" href="../static/index.css?ver=261204v1" />
+    <link rel="stylesheet" href="../static/index.css?ver=261216v1" />
   <link rel="stylesheet" href="../static/pibo-ui.css?ver=261215v3" />
     <link rel="stylesheet" href="../static/simulator.css?ver=261124v1" />
     <link rel="stylesheet" href="../static/motion3d.css?ver=261215v1" />
@@ -74,6 +74,7 @@
           <li><button name="motion"><i class="fa-solid fa-person-walking" aria-hidden="true"></i><span class="pb-navlabel" data-key="nav_motion"></span></button></li>
           <li><button name="vision"><i class="fa-solid fa-camera" aria-hidden="true"></i><span class="pb-navlabel" data-key="nav_vision"></span></button></li>
           <li><button name="speech"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span class="pb-navlabel" data-key="nav_speech"></span></button></li>
+          <li><button name="device"><i class="fa-solid fa-microchip" aria-hidden="true"></i><span class="pb-navlabel" data-key="nav_device"></span></button></li>
         </ul>
       </nav>
 
@@ -629,15 +630,108 @@
               <div id="mic_progress" class="mic-progress" hidden><div></div></div>
             </section>
           </article>
+
+          <!-- [기기] 센서 · LED · 화면 한 칸(261216, 사용자 — 파이보 도구는 가로를 다 쓰므로 piBrain 처럼 칸을 나누지 않고 카드 셋).
+               센서 값은 부팅 서비스가 1초마다 읽어 둔 것(#40·#15·#14). LED 6개 값은 앞 3칸이 로봇 오른쪽 눈 -->
+          <article id="article_device" data-panel="led">
+            <section class="dv-robot">
+              <div class="s-title-row">
+                <h3 class="mark" data-key="dv_robot_title"></h3>
+                <div class="s-status" id="sn_status" role="status"></div>
+              </div>
+              <div class="dv-fig">
+                <img src="../static/pibo_body.min.png" alt="" draggable="false">
+                <button type="button" class="dv-eye dv-eye--r" data-eye="r" data-title-key="ld_eye_r"></button>
+                <button type="button" class="dv-eye dv-eye--l" data-eye="l" data-title-key="ld_eye_l"></button>
+                <canvas class="dv-chest" id="dv_oled" width="128" height="64"></canvas>
+                <span class="dv-badge dv-badge--touch" id="sn_touch" data-on="0"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i><b data-key="sn_touch"></b><span class="sn-lamp__state" data-key="sn_none"></span></span>
+                <span class="dv-badge dv-badge--pir" id="sn_pir" data-on="0"><i class="fa-solid fa-person-rays" aria-hidden="true"></i><b data-key="sn_pir"></b><span class="sn-lamp__state" data-key="sn_none"></span></span>
+                <span class="dv-tag dv-tag--eye" data-key="dv_tag_eye"></span>
+                <span class="dv-tag dv-tag--oled" data-key="dv_tag_oled"></span>
+              </div>
+              <div class="sn-batt">
+                <span class="pb-label" data-key="sn_battery"></span>
+                <div class="sn-batt__bar"><div id="sn_batt_fill" style="width:0%"></div></div>
+                <b class="sn-batt__val" id="sn_batt_val">–</b>
+                <span class="sn-batt__dc" id="sn_dc" hidden><i class="fa-solid fa-bolt" aria-hidden="true"></i><span data-key="sn_charging"></span></span>
+              </div>
+            </section>
+
+            <div class="dv-tabs pb-seg" role="tablist">
+              <button type="button" role="tab" data-panel="led" aria-selected="true"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i><span data-key="ld_title"></span></button>
+              <button type="button" role="tab" data-panel="oled" aria-selected="false"><i class="fa-solid fa-display" aria-hidden="true"></i><span data-key="ol_title"></span></button>
+              <button type="button" role="tab" data-panel="log" aria-selected="false"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i><span data-key="sn_title"></span></button>
+            </div>
+            <section class="dv-card dv-led">
+              <div class="s-title-row">
+                <h3 class="mark" data-key="ld_title"></h3>
+                <div class="s-status" id="ld_status" role="status"></div>
+              </div>
+              <div class="ld-mode pb-seg" role="group" data-aria-key="ld_title">
+                <button type="button" class="ld-mode__bt" data-mode="both" aria-selected="true"><span data-key="ld_both"></span></button>
+                <button type="button" class="ld-mode__bt" data-mode="each" aria-selected="false"><span data-key="ld_each"></span></button>
+              </div>
+              <p class="ld-hint" id="ld_hint" data-key="ld_hint_both"></p>
+              <div class="ld-pick">
+                <label class="ld-pick__color"><input type="color" id="ld_picker" value="#ff0000"><span data-key="ld_pick"></span></label>
+                <div class="ld-rgb">
+                  <label class="ld-rgb__row ld-r"><b>R</b><input type="range" id="ld_r" min="0" max="255" value="255"><input type="number" id="ld_rn" min="0" max="255" value="255" data-aria-key="ld_red"></label>
+                  <label class="ld-rgb__row ld-g"><b>G</b><input type="range" id="ld_g" min="0" max="255" value="0"><input type="number" id="ld_gn" min="0" max="255" value="0" data-aria-key="ld_green"></label>
+                  <label class="ld-rgb__row ld-b"><b>B</b><input type="range" id="ld_b" min="0" max="255" value="0"><input type="number" id="ld_bn" min="0" max="255" value="0" data-aria-key="ld_blue"></label>
+                </div>
+              </div>
+              <div class="ld-presets" id="ld_presets" role="group" data-aria-key="ld_presets">
+                <button type="button" class="ld-sw" style="--sw:#ff0000" data-rgb="255,0,0" data-title-key="ld_c_red"><i></i></button>
+                <button type="button" class="ld-sw" style="--sw:#00ff00" data-rgb="0,255,0" data-title-key="ld_c_green"><i></i></button>
+                <button type="button" class="ld-sw" style="--sw:#0000ff" data-rgb="0,0,255" data-title-key="ld_c_blue"><i></i></button>
+                <button type="button" class="ld-sw" style="--sw:#ff8c00" data-rgb="255,140,0" data-title-key="ld_c_orange"><i></i></button>
+                <button type="button" class="ld-sw" style="--sw:#a000c8" data-rgb="160,0,200" data-title-key="ld_c_purple"><i></i></button>
+                <button type="button" class="ld-sw" style="--sw:#ffffff" data-rgb="255,255,255" data-title-key="ld_c_white"><i></i></button>
+              </div>
+              <div class="dv-btns">
+                <button type="button" id="ld_apply"><i class="fa-solid fa-check" aria-hidden="true"></i><span data-key="ld_apply"></span></button>
+                <button type="button" id="ld_off"><i class="fa-solid fa-power-off" aria-hidden="true"></i><span data-key="ld_off"></span></button>
+              </div>
+            </section>
+
+            <section class="dv-card dv-oled">
+              <div class="s-title-row">
+                <h3 class="mark" data-key="ol_title"></h3>
+                <div class="s-status" id="ol_status" role="status"></div>
+              </div>
+              <div class="ol-screen"><canvas id="ol_canvas" width="128" height="64" data-aria-key="ol_preview"></canvas></div>
+              <label class="pb-label ol-lbl" for="ol_text" data-key="ol_text_label"></label>
+              <textarea id="ol_text" rows="2" maxlength="60" data-ph-key="ol_ph"></textarea>
+              <div class="ol-fields">
+                <label><span data-key="ol_size"></span><input type="number" id="ol_size" value="16" min="8" max="48" step="2" data-pb-step="2"></label>
+                <label><span data-key="ol_x"></span><input type="number" id="ol_x" value="0" min="0" max="127" data-pb-step="4"></label>
+                <label><span data-key="ol_y"></span><input type="number" id="ol_y" value="0" min="0" max="63" data-pb-step="4"></label>
+              </div>
+              <div class="dv-btns">
+                <button type="button" id="ol_send"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i><span data-key="ol_send"></span></button>
+                <button type="button" id="ol_clear"><i class="fa-solid fa-eraser" aria-hidden="true"></i><span data-key="ol_clear"></span></button>
+              </div>
+              <button type="button" id="ol_reset" class="ol-reset"><i class="fa-solid fa-rotate" aria-hidden="true"></i><span data-key="ol_reset"></span></button>
+            </section>
+            <section class="dv-card dv-log">
+              <div class="s-title-row sn-log-head">
+                <h3 class="mark" data-key="sn_log_title"></h3>
+                <button type="button" id="sn_log_clear"><i class="fa-solid fa-eraser" aria-hidden="true"></i><span data-key="sn_log_clear"></span></button>
+              </div>
+              <p class="dv-desc" data-key="sn_log_desc"></p>
+              <ol class="sn-log" id="sn_log" data-empty><li class="sn-log__empty" data-key="sn_log_empty"></li></ol>
+            </section>
+          </article>
         </div>
       </div>
     </main>
   </body>
-  <script src="../static/ko2en.js?ver=261215v3"></script>
-  <script src="../static/pibo-ui.js?ver=261216v1"></script>
+  <script src="../static/ko2en.js?ver=261216v1"></script>
+  <script src="../static/pibo-ui.js?ver=261216v2"></script>
   <script src="../static/vendor/three-pibo.min.js?ver=r160b"></script>
   <script src="../static/motion3d.js?ver=261204v1"></script>
-  <script src="../static/index.js?ver=261216v1"></script>
+  <script src="../static/index.js?ver=261216v2"></script>
+  <script src="../static/devpanel.js?ver=261216v1"></script>
   <script>/* [동작] 표가 비면 안내를 보인다(pibo-ui.css 의 .motion-table-wrap[data-empty]). :has() 를 안 쓰려고 tbody 를 지켜본다 */
   (function () { var tb = document.querySelector('#motor_table > tbody'), wrap = tb && tb.closest('.motion-table-wrap');
     if (!tb || !wrap || !window.MutationObserver) return;

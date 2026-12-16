@@ -305,6 +305,40 @@ async function pibo(browser, lang) {
   m0 = mark(L); await page.click('#mic_replay_bt'); await sleep(400);
   ck(`${P}32`, busy && recDone && ar.length === 1 && !sttBack && am === (await T('audio_input_error')) && bins(L, 'play', m0).length === 1,
      `[녹음] 2초 → arecord·녹음 중 [말해 보기] 잠금 · 99초 안내 · [다시 듣기]`);
+  // ── [기기] 칸(261216) — 센서 배지·기록 · LED(두 눈 같이/한쪽씩) · 가슴 화면. MCU 는 FakeMCU(머리를 만진 채로 시작) ──
+  const mcuSent = (since) => fs.readFileSync(C.mcu, 'utf8').split('\n').filter(Boolean).slice(since).map((l) => JSON.parse(l).pkt);
+  const mcuMark = () => fs.readFileSync(C.mcu, 'utf8').split('\n').filter(Boolean).length;
+  let mm = mcuMark();
+  await page.click('nav button[name=device]'); await sleep(2500);
+  const dvs = await page.evaluate(() => ({ touch: document.getElementById('sn_touch').dataset.on, pir: document.getElementById('sn_pir').dataset.on,
+    batt: document.getElementById('sn_batt_val').textContent, dc: !document.getElementById('sn_dc').hidden, log: document.querySelectorAll('#sn_log > li time').length,
+    tabs: [...document.querySelectorAll('.dv-tabs > button')].map((b) => b.textContent.trim()), panel: document.getElementById('article_device').dataset.panel }));
+  ck(`${P}D1`, mcuSent(mm).includes('#30:on!') && dvs.touch === '1' && dvs.pir === '0' && dvs.batt === '76%' && dvs.dc && dvs.log === 1 && dvs.tabs.length === 3 && dvs.panel === 'led',
+     `[기기] 칸 → 인체감지 켜기 · 머리 터치 배지 켜짐 · 배터리 76% · 충전 중 · 감지 기록 1줄 · 오른쪽 탭 ${dvs.tabs} ${JSON.stringify(dvs)}`);
+  mm = mcuMark();
+  await page.click('#ld_presets .ld-sw[data-rgb="255,0,0"]'); await sleep(400);
+  await page.click('.ld-mode__bt[data-mode=each]'); await page.$eval('.dv-eye--l', (b) => b.click());
+  await page.click('#ld_presets .ld-sw[data-rgb="0,0,255"]'); await sleep(400);
+  await page.click('#ld_off'); await sleep(400);
+  const eyes = await page.evaluate(() => [...document.querySelectorAll('.dv-eye')].map((b) => b.style.getPropertyValue('--eye')));
+  const ledSent = mcuSent(mm).filter((p) => /^#2[03]:/.test(p));
+  ck(`${P}D2`, JSON.stringify(ledSent) === JSON.stringify(['#20:255,0,0!', '#23:255,0,0,0,0,255!', '#20:0,0,0!']) && eyes[0] === '#ff0000' && eyes[1] === '#0000ff',
+     `LED 빠른 색 → 두 눈 빨강 #20 · 한쪽씩 왼쪽 눈 파랑 → #23(앞 3칸 오른쪽 눈) · 끄기 · 사진 눈 색 ${eyes} ${JSON.stringify(ledSent)}`);
+  await page.click('.dv-tabs > button[data-panel=oled]'); await sleep(300);
+  await page.fill('#ol_text', lang === 'ko' ? '안녕 파이보' : 'Hello piBo'); await sleep(200);
+  await page.click('#ol_send'); await sleep(900);
+  const png = path.join(C.w, 'lcd.png');
+  const chest = await page.evaluate(() => { const c = document.getElementById('dv_oled').getContext('2d').getImageData(0, 0, 128, 64).data; let n = 0; for (let i = 0; i < c.length; i += 4) if (c[i] > 128) n++; return n; });
+  const olSt = await page.$eval('#ol_status', (e) => e.textContent);
+  const vis = await page.evaluate(() => ['dv-led', 'dv-oled', 'dv-log'].map((c) => !!document.querySelector('.' + c).offsetParent));
+  ck(`${P}D3`, fs.existsSync(png) && chest > 30 && olSt === (await T('ol_sent')) && JSON.stringify(vis) === '[false,true,false]',
+     `[화면] 탭만 보임 ${vis} · 글자 → 가슴 화면 미리보기(밝은 점 ${chest}) · 로봇 화면에 보냄(lcd.png) · '${olSt}'`);
+  await page.click('.dv-tabs > button[data-panel=log]'); await sleep(300);
+  await page.click('#sn_log_clear'); await sleep(200);
+  const empty = await page.$eval('#sn_log', (e) => e.hasAttribute('data-empty'));
+  mm = mcuMark();
+  await page.click('nav button[name=speech]'); await sleep(1500);
+  ck(`${P}D4`, empty && mcuSent(mm).includes('#30:off!'), `감지 기록 비우기 · 다른 칸으로 가면 인체감지 끄기(#30:off) ${JSON.stringify(mcuSent(mm).slice(-2))}`);
   // 언어 바꾸기 → 글자 바뀜
   const other = lang === 'ko' ? 'en' : 'ko';
   await page.selectOption('#language', other); await sleep(400);

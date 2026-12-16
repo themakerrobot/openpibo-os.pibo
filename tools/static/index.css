@@ -922,3 +922,128 @@ main > div.content.pb-pane {
 body.pb-v2 .s-title-row { display: flex; align-items: baseline; gap: 12px; }
 body.pb-v2 .s-title-row .s-status { margin: 0 0 0 auto; min-height: 0; font-size: var(--fs-xs, 12px); color: var(--v2-ink-3); text-align: right; }
 body.pb-v2 .s-title-row .s-status:empty { display: none; }
+
+/* ── [기기] 칸 — 센서 · LED · 화면 카드 셋(261216, 사용자 — 파이보 도구는 가로를 다 쓰므로 한 칸에. piBrain 도구 [버튼]·[LED]·[화면] 과 같은 부품) ──
+   넓으면 세 칸 나란히(1200px 이상), 태블릿 가로는 센서·LED 위 + 화면 아래 한 줄, 좁으면 하나씩 */
+body.pb-v2 main > div.content.pb-pane #article_device { max-width: 1600px; margin-left: auto; margin-right: auto; }
+body.pb-v2 #article_device { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr; grid-template-areas: "robot tabs" "robot panel"; gap: var(--sp-3); align-items: start; }
+body.pb-v2 #article_device[style*="display: none"] { display: none !important; }
+body.pb-v2 #article_device > section { width: auto; margin: 0; display: flex; flex-direction: column; }
+/* 오른쪽: 탭 하나만 보인다 */
+body.pb-v2 #article_device > .dv-tabs { grid-area: tabs; justify-self: start; }
+body.pb-v2 #article_device > .dv-tabs > button { display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; }
+body.pb-v2 #article_device > .dv-led, body.pb-v2 #article_device > .dv-oled, body.pb-v2 #article_device > .dv-log { grid-area: panel; }
+body.pb-v2 #article_device:not([data-panel="led"]) > .dv-led,
+body.pb-v2 #article_device:not([data-panel="oled"]) > .dv-oled,
+body.pb-v2 #article_device:not([data-panel="log"]) > .dv-log { display: none; }
+/* 왼쪽: 파이보 사진(눈 LED·가슴 화면·센서 배지) + 배터리 */
+body.pb-v2 #article_device > .dv-robot { grid-area: robot; align-self: stretch; }
+body.pb-v2 .dv-robot > .dv-fig { max-width: 340px; }
+body.pb-v2 .dv-robot > .sn-batt { margin-top: var(--sp-3); }
+body.pb-v2 .dv-desc { margin: 0 0 var(--sp-3); font-size: var(--fs-sm); color: var(--v2-ink-3); }
+body.pb-v2 .dv-log .sn-log-head { margin: 0 0 4px; padding: 0; border: 0; }
+body.pb-v2 .dv-log .sn-log-head > button { margin-left: auto; height: var(--ctl-sm); padding: 0 10px; }
+body.pb-v2 .dv-log > .sn-log { height: 360px; }
+@media (max-width: 760px) {
+  body.pb-v2 #article_device { grid-template-columns: minmax(0, 1fr); grid-template-areas: "robot" "tabs" "panel"; }
+}
+
+/* 파이보 사진 — 눈 LED 색 · 가슴 화면 글자 · 센서 감지를 그 자리에(좌표는 pibo_body.min.png 840x1145 기준 %) */
+body.pb-v2 .dv-fig { position: relative; width: 100%; max-width: 300px; margin: 0 auto; user-select: none; }
+body.pb-v2 .dv-fig > img { display: block; width: 100%; height: auto; pointer-events: none; }
+/* 눈: 가운데 검은 부분은 사진 그대로, 바깥 고리만 LED 색(실물처럼 — 261216 사용자). 꺼지면 고리도 사진 그대로 */
+body.pb-v2 #article_device .dv-fig > button.dv-eye { position: absolute; top: 19.4%; width: 9.4% !important; min-width: 0 !important; padding: 9.4% 0 0 !important; height: 0 !important; min-height: 0 !important; margin: -4.7% 0 0 -4.7% !important;
+  border-radius: 50% !important; border: 0 !important; background: radial-gradient(circle closest-side, var(--pupil, transparent) 0 64%, var(--eye, transparent) 66%, var(--eye, transparent) 100%) !important;
+  box-shadow: 0 0 12px 2px var(--eye-glow, transparent) !important; cursor: pointer; }
+body.pb-v2 #article_device .dv-fig > .dv-eye--r { left: 41.6%; } body.pb-v2 #article_device .dv-fig > .dv-eye--l { left: 58.4%; }
+body.pb-v2 #article_device .dv-fig[data-mode="each"] > button.dv-eye[aria-pressed="true"] { outline: 3px solid var(--v2-accent); outline-offset: 5px; }
+body.pb-v2 .dv-chest { position: absolute; left: 46.0%; top: 44.5%; width: 8.5%; height: auto; border-radius: 2px; image-rendering: pixelated; background: #000; }
+body.pb-v2 .dv-badge { position: absolute; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  background: var(--v2-surface); border: 1px solid var(--v2-line); font-size: var(--fs-xs); color: var(--v2-ink-3); white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.08); transition: all .15s; }
+body.pb-v2 .dv-badge > b { color: var(--v2-ink-2); }
+body.pb-v2 .dv-badge > .sn-lamp__state { font-weight: 700; }
+body.pb-v2 .dv-badge[data-on="1"] { background: var(--v2-accent); border-color: var(--v2-accent); color: #fff; box-shadow: 0 0 0 4px var(--v2-accent-t); }
+body.pb-v2 .dv-badge[data-on="1"] > b, body.pb-v2 .dv-badge[data-on="1"] > .sn-lamp__state { color: #fff; }
+body.pb-v2 .dv-badge--touch { left: 2%; top: 3%; }
+body.pb-v2 .dv-badge--pir { left: 2%; top: 37%; }
+body.pb-v2 .dv-tag { position: absolute; right: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--v2-ink-3); }
+body.pb-v2 .dv-tag::before { content: ""; display: inline-block; width: 26px; height: 1px; background: var(--v2-ink-3); vertical-align: middle; margin-right: 6px; }
+body.pb-v2 .dv-tag--eye { top: 18.4%; } body.pb-v2 .dv-tag--oled { top: 43.6%; }
+body.pb-v2 #article_device h3.mark { margin-bottom: var(--sp-3); }
+
+/* 센서: 램프 두 개(감지되면 켜짐) · 배터리 · 감지 기록 */
+body.pb-v2 .sn-lamps { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+body.pb-v2 .sn-lamp { display: grid; justify-items: center; gap: 4px; padding: 14px 8px 12px; border-radius: 12px; background: var(--v2-sunken); text-align: center; transition: background .15s; }
+body.pb-v2 .sn-lamp__dot { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--v2-surface); border: 2px solid var(--v2-line); color: var(--v2-ink-3); font-size: 24px; transition: all .15s; }
+body.pb-v2 .sn-lamp__name { font-weight: 700; font-size: var(--fs-md); color: var(--v2-ink); }
+body.pb-v2 .sn-lamp__state { font-size: var(--fs-sm); font-weight: 700; color: var(--v2-ink-3); }
+body.pb-v2 .sn-lamp[data-on="1"] { background: var(--v2-accent-t); }
+body.pb-v2 .sn-lamp[data-on="1"] .sn-lamp__dot { background: var(--v2-accent); border-color: var(--v2-accent); color: #fff; box-shadow: 0 0 0 5px var(--v2-surface); }
+body.pb-v2 .sn-lamp[data-on="1"] .sn-lamp__state { color: var(--v2-accent-ink); }
+body.pb-v2 .sn-batt { display: flex; align-items: center; gap: 10px; margin-top: var(--sp-3); }
+body.pb-v2 .sn-batt .pb-label { flex: none; }
+body.pb-v2 .sn-batt__bar { flex: 1 1 auto; height: 10px; border-radius: 999px; background: var(--v2-sunken); overflow: hidden; }
+body.pb-v2 .sn-batt__bar > div { height: 100%; background: var(--v2-green); border-radius: 999px; transition: width .3s; }
+body.pb-v2 .sn-batt__val { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+body.pb-v2 .sn-batt__dc { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: 700; color: var(--v2-green-ink); }
+body.pb-v2 .sn-log-head { display: flex; align-items: center; margin: var(--sp-3) 0 6px; padding-top: var(--sp-3); border-top: 1px solid var(--v2-line); }
+body.pb-v2 .dv-oled .ol-screen canvas { max-width: 384px; margin: 0 auto; }
+body.pb-v2 .sn-log-head > button { margin-left: auto; height: var(--ctl-sm); padding: 0 10px; }
+body.pb-v2 .sn-log { list-style: none; margin: 0; padding: 0; height: 168px; overflow: auto; border-radius: 10px; background: var(--v2-sunken); }
+body.pb-v2 .sn-log > li { display: flex; gap: 10px; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--v2-line); font-size: var(--fs-sm); }
+body.pb-v2 .sn-log > li:last-child { border-bottom: 0; }
+body.pb-v2 .sn-log > li > time { color: var(--v2-ink-3); font-variant-numeric: tabular-nums; min-width: 60px; }
+body.pb-v2 .sn-log > li > i { width: 18px; text-align: center; color: var(--v2-accent-ink); }
+body.pb-v2 .sn-log__empty { color: var(--v2-ink-3); justify-content: center; text-align: center; height: 100%; box-sizing: border-box; border: 0 !important; }
+
+/* LED: 두 눈(누르면 그 눈을 고름) · 색 · R·G·B · 빠른 색 */
+body.pb-v2 .ld-mode { margin-bottom: 4px; align-self: flex-start; }
+body.pb-v2 .ld-face { display: flex; justify-content: center; gap: 28px; padding: 12px; border-radius: 12px; background: var(--v2-sunken); }
+body.pb-v2 .ld-eye { display: grid; justify-items: center; gap: 6px; padding: 4px; background: transparent !important; border: 0 !important; box-shadow: none !important; cursor: pointer; height: auto !important; }
+body.pb-v2 .ld-eye > i { width: 60px; height: 60px; border-radius: 50%; display: block; background: var(--eye, #000); border: 5px solid #2a2a2a; box-shadow: 0 0 18px var(--eye-glow, transparent); }
+body.pb-v2 .ld-eye > span { font-size: var(--fs-xs); font-weight: 700; color: var(--v2-ink-2); }
+body.pb-v2 .ld-face[data-mode="each"] .ld-eye[aria-pressed="true"] > i { outline: 3px solid var(--v2-accent); outline-offset: 3px; }
+body.pb-v2 .ld-face[data-mode="each"] .ld-eye[aria-pressed="true"] > span { color: var(--v2-accent-ink); }
+body.pb-v2 .ld-hint { margin: 0 0 var(--sp-3); font-size: var(--fs-xs); color: var(--v2-ink-3); }
+body.pb-v2 .ld-pick { display: flex; gap: var(--sp-3); align-items: center; }
+body.pb-v2 .ld-pick__color { display: grid; justify-items: center; gap: 2px; font-size: var(--fs-xs); color: var(--v2-ink-2); flex: none; }
+body.pb-v2 .ld-pick__color input { width: 52px; height: 52px; padding: 0; border: 1px solid var(--v2-line); border-radius: 10px; background: none; cursor: pointer; }
+body.pb-v2 .ld-rgb { flex: 1 1 auto; display: grid; gap: 4px; min-width: 0; }
+body.pb-v2 .ld-rgb__row { display: grid; grid-template-columns: 14px minmax(0, 1fr) 56px; gap: 8px; align-items: center; }
+body.pb-v2 .ld-rgb__row > b { font-size: var(--fs-sm); }
+body.pb-v2 .ld-r > b { color: #d6393f; } body.pb-v2 .ld-g > b { color: #157a4b; } body.pb-v2 .ld-b > b { color: #2563eb; }
+body.pb-v2 .ld-rgb__row input[type="number"] { height: 30px; text-align: right; font-variant-numeric: tabular-nums; min-width: 0; }
+body.pb-v2 .ld-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: var(--sp-3); }
+body.pb-v2 .ld-sw { height: 36px !important; min-width: 0; padding: 0 !important; display: grid; place-items: center; }
+body.pb-v2 .ld-sw > i { width: 22px; height: 22px; border-radius: 50%; background: var(--sw); border: 1px solid rgba(0,0,0,.2); }
+body.pb-v2 .ld-sw[aria-pressed="true"] { background: var(--v2-accent-t) !important; border-color: var(--v2-accent) !important; }
+
+/* 버튼 줄: 꽉 찬 버튼은 카드에 하나(켜기 · 화면에 보내기) */
+body.pb-v2 .dv-btns { margin-top: var(--sp-3); display: flex; gap: 8px; }
+body.pb-v2 .dv-btns > button { height: var(--ctl-md); padding: 0 14px; }
+body.pb-v2 #ld_apply, body.pb-v2 #ol_send { flex: 1 1 auto; background: var(--v2-dark) !important; color: var(--v2-on-dark); border-color: transparent; box-shadow: var(--v2-btn-sh); font-weight: 700; }
+body.pb-v2 #ld_apply:hover, body.pb-v2 #ol_send:hover { background: var(--v2-dark-hov) !important; }
+body.pb-v2 #ld_apply > i, body.pb-v2 #ol_send > i { color: inherit; }
+
+/* 화면: 128x64 흑백 미리보기(픽셀 그대로) · 글자 · 크기·위치 */
+body.pb-v2 .ol-screen { padding: 10px; border-radius: 12px; background: #101317; }
+body.pb-v2 .ol-screen canvas { width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; display: block; background: #000; }
+body.pb-v2 .ol-lbl { margin-top: var(--sp-3); }
+body.pb-v2 #ol_text { width: 100%; box-sizing: border-box; margin-top: 4px; resize: vertical; min-height: 56px; }
+body.pb-v2 .ol-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; margin-top: var(--sp-2); }
+body.pb-v2 .ol-fields > label { display: grid; gap: 3px; font-size: var(--fs-xs); font-weight: 700; color: var(--v2-ink-2); min-width: 0; }
+body.pb-v2 .ol-fields input { height: var(--ctl-sm); min-width: 0; width: 100%; box-sizing: border-box; }
+body.pb-v2 #ol_reset { margin-top: 8px; height: var(--ctl-sm); align-self: flex-start; padding: 0 10px; font-size: var(--fs-sm); }
+
+/* 화면 카드: 미리보기(2배 256x128) 왼쪽 + 글자·크기·위치 오른쪽(넓을 때) — 오른쪽 두 카드가 한 화면에 들어오게 */
+@media (min-width: 99999px) {
+  body.pb-v2 #article_device > .dv-oled { display: grid; grid-template-columns: 272px minmax(0, 1fr); column-gap: var(--sp-4); align-items: start; }
+  body.pb-v2 #article_device > .dv-oled > .s-title-row { grid-column: 1 / -1; }
+  body.pb-v2 #article_device > .dv-oled > .ol-screen { grid-column: 1; grid-row: 2 / span 5; }
+  body.pb-v2 #article_device > .dv-oled > :not(.s-title-row):not(.ol-screen) { grid-column: 2; }
+  body.pb-v2 #article_device > .dv-oled > .ol-lbl { margin-top: 0; }
+}
+body.pb-v2 .dv-oled .ol-screen { padding: 8px; }
+body.pb-v2 .dv-oled .ol-screen canvas { max-width: 384px; }
