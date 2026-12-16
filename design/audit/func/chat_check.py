@@ -367,7 +367,7 @@ def run_api(b):
     tool('앞으로 와 줘', [['move', '앞으로', True]], None, [('set_motion', 'forward1')], 1, '앞으로 와 줘 → forward1(처음 자세 안 붙임)')
   # 되풀이 막기: 빨간불 다음 '예쁘다'(부탁 낱말 없음) → 실행 안 함
   tool('빨간불 켜 줘', [['light', '빨강', True]], None, light_hw([255, 0, 0]), None, '빨간불 켜 줘')
-  tool('예쁘다', [], pibo_chat.SAY['ko']['not_moving'], [], 2, '바로 앞과 같은 호출을 부탁 없이(예쁘다) → 막음')
+  tool('예쁘다', [], pibo_chat.SAY['ko']['not_moving'], [], None, '바로 앞과 같은 호출을 부탁 없이(예쁘다) → 막음')
   b.post('/api/reset')     # [새 대화] 는 '바로 앞 도구' 도 잊는다(261216) — 같은 부탁을 다시 하면 실행
   tool('빨간불 켜 줘', [['light', '빨강', True]], None, light_hw([255, 0, 0]), None, '[새 대화] 뒤 같은 부탁 → 다시 실행')
   # 안전 말림

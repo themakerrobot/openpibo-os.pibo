@@ -219,9 +219,8 @@ def run(dev, repo, base, ip, imgs):
           hard += 1                  # 둘 다 확신(75% 이상)하는데 답이 다름 — 경계 사진이 아닌 진짜 어긋남
         if r['probs'] and t.get('probs'):
           diffs.append(max(abs(x - y) for x, y in zip(r['probs'], t['probs'])))
-      # 이미지 소스는 모두 같아야 한다. 손·얼굴·몸은 브라우저가 영상(VIDEO) 모드로 앞 장면을 따라가고(이 시험은 서로 다른 사진을 잇달아 보여 준다)
-      # wasm·파이썬 MediaPipe 판이 달라 경계 사진은 갈릴 수 있다(CLAUDE.md '분류기 → 검증') — 둘 다 75% 넘게 확신하는데 다른 것만 FAIL, 맞은 비율 80% 이상
-      ok_eq = same == n if src == 'image' else (hard == 0 and same >= 0.8 * n)
+      # 같은 그림이면 답이 모두 같아야 한다(사용자 261216 — 기준을 느슨하게 하지 말 것). 다르면 FAIL 로 남기고 까닭을 보고한다
+      ok_eq = same == n
       R.check(rp['classes'] == info['classes'] and rp['source'] == src and n > 0 and ok_eq,
               f'[{dev}] {src}: 같은 카메라 그림 — 브라우저 [시험] 답 = 로봇 CustomClassifier 답 (둘 다 찾은 {n}장 중 {same}, 확신하고 다름 {hard}, 한쪽만 찾음 {one})',
               f"classes={rp['classes']} {rows} 확률 최대 차 {max(diffs) if diffs else '-'}")
@@ -257,8 +256,8 @@ def run(dev, repo, base, ip, imgs):
       rpct = [float(m.group(1)) for l in bang for m in [_re.search(r'robot:\s*\S+\s+([0-9.]+)%', l)] if m]
       cosm = _re.search(r'최저 코사인\s*([0-9.]+)', summ[-1] if summ else '')
       # 같은 그림·같은 계산이면 답이 같아야 한다. 다만 로봇이 60% 아래로 망설인 경계 사진 1장은 판 차이(wasm·파이썬)로 갈릴 수 있다 — 특징 코사인은 0.95 이상
-      cmp_ok = p2.returncode == 0 or (len(bang) <= 1 and len(rpct) == len(bang) and all(p < 60 for p in rpct) and cosm and float(cosm.group(1)) >= 0.95)
-      R.check(cmp_ok, f'[{dev}] score_check.py compare robot.json browser.json(check.html) → 답 같음(경계 사진 1장까지 허용)',
+      cmp_ok = p2.returncode == 0   # 모두 같아야(사용자 261216). 다르면 FAIL 로 남긴다
+      R.check(cmp_ok, f'[{dev}] score_check.py compare robot.json browser.json(check.html) → 답 모두 같음(끝 코드 0)',
               (summ[-1] if summ else '') + ' ' + p2.stderr[-300:] + ' | ' + ' / '.join(l.strip() for l in p2.stdout.splitlines() if '!!' in l)[:600])
       if chk.get('browser2'):
         import base64
