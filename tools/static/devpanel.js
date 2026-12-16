@@ -2,6 +2,8 @@
 // 서버(run_tools.py)와 주고받는 것:
 //   sensor_watch 'on'|'off'  → 서버가 1초마다 sensor {touch, pir, battery, dc} 를 보낸다(값은 부팅 서비스가 읽어 둔 것)
 //   led {rgb:[r,g,b]} | {rgb:[r,g,b, r,g,b]}(앞 3칸 = 로봇 오른쪽 눈) · led_off
+//   LED 는 색을 고르면 바로 보낸다([켜기] 없음). 칸에 들어오면 로봇 눈을 끄고 화면도 꺼진 상태에서 시작한다(261216 사용자 —
+//   로봇의 지금 색은 읽을 수 없어 처음 화면과 로봇이 어긋났다)
 //   oled_text {text, size, x, y} · oled_clear · oled_reset  → 결과는 dev_status {kind, key}
 (function () {
   'use strict';
@@ -54,7 +56,8 @@
   }
 
   /* ── 불빛 ─────────────────────────────────────────── */
-  const eyes = { r: [255, 0, 0], l: [255, 0, 0] };   // 화면에 고른 색(보내기 전)
+  const OFF = [0, 0, 0];
+  const eyes = { r: OFF.slice(), l: OFF.slice() };   // 로봇 눈 색(보낸 것과 같다)
   let mode = 'both', target = 'r';
   const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
   function paintEyes() {
@@ -63,7 +66,6 @@
       const c = eyes[k], on = c.some((v) => v > 0);
       b.style.setProperty('--eye', on ? hex(c) : 'transparent');   // 꺼지면 사진의 고리 그대로
       b.style.setProperty('--pupil', on ? '#1d1d1f' : 'transparent');   // 켜지면 가운데는 검게(사진의 하늘색 테가 비치지 않게)
-      b.style.setProperty('--eye-glow', on ? hex(c) : 'transparent');
       b.setAttribute('aria-pressed', mode === 'both' || target === k ? 'true' : 'false');
     });
     const c = eyes[target];
@@ -77,6 +79,21 @@
     c = c.map((v) => Math.max(0, Math.min(255, Math.round(Number(v) || 0))));
     if (mode === 'both') { eyes.r = c.slice(); eyes.l = c.slice(); } else eyes[target] = c.slice();
     paintEyes();
+    sendLed();
+  }
+  // 막대를 끄는 동안 너무 자주 보내지 않게 — 0.12초에 한 번, 마지막 색은 꼭 보낸다
+  let sendT = 0, sendWait = false;
+  function sendLed() {
+    if (sendT) { sendWait = true; return; }
+    applyLed();
+    sendT = setTimeout(() => { sendT = 0; if (sendWait) { sendWait = false; sendLed(); } }, 120);
+  }
+  function ledOff(quiet) {
+    clearTimeout(sendT); sendT = 0; sendWait = false;
+    eyes.r = OFF.slice(); eyes.l = OFF.slice();
+    paintEyes();
+    emit('led_off');
+    if (quiet) setStatus($id('ld_status'), '', '');
   }
   function setMode(m) {
     mode = m;
@@ -84,13 +101,12 @@
     $id('ld_hint').dataset.key = m === 'both' ? 'ld_hint_both' : 'ld_hint_each';
     $id('ld_hint').textContent = T($id('ld_hint').dataset.key);
     document.querySelector('.dv-fig').dataset.mode = m;
-    if (m === 'both') eyes.l = eyes.r.slice();
+    if (m === 'both' && eyes.l.join() !== eyes.r.join()) { eyes.l = eyes.r.slice(); paintEyes(); sendLed(); return; }
     paintEyes();
   }
   function applyLed() {
     const rgb = mode === 'both' ? eyes.r.slice() : eyes.r.concat(eyes.l);
     emit('led', { rgb });
-    setStatus($id('ld_status'), 'ld_on_done', 'ok');
   }
 
   /* ── 화면(OLED 128x64 흑백) ───────────────────────── */
@@ -124,9 +140,8 @@
       $id('ld_' + ch + 'n').addEventListener('change', (e) => upd(e.target.value));
     });
     document.querySelectorAll('#ld_presets .ld-sw').forEach((s) => { s.title = T(s.dataset.titleKey); s.setAttribute('aria-label', s.title); });
-    document.querySelectorAll('#ld_presets .ld-sw').forEach((s) => s.addEventListener('click', () => { setColor(s.dataset.rgb.split(',')); applyLed(); }));
-    $id('ld_apply').addEventListener('click', applyLed);
-    $id('ld_off').addEventListener('click', () => { emit('led_off'); setStatus($id('ld_status'), 'ld_off_done', 'ok'); });
+    document.querySelectorAll('#ld_presets .ld-sw').forEach((s) => s.addEventListener('click', () => setColor(s.dataset.rgb.split(','))));
+    $id('ld_off').addEventListener('click', () => ledOff(false));
     setMode('both');
     // 오른쪽 [LED | 화면 | 센서] 탭 — 한 번에 카드 하나(261216 시안 C)
     document.querySelectorAll('.dv-tabs > button').forEach((b) => b.addEventListener('click', () => {
@@ -146,8 +161,13 @@
     const s = sock();
     if (s) {
       s.on('sensor', onSensor);
-      s.on('connect', () => { if (cur === 'device') emit('sensor_watch', 'on'); });   // 다시 붙으면 다시 부탁한다
-      s.on('dev_status', (d) => { const el = $id(d && d.box === 'led' ? 'ld_status' : 'ol_status'); setStatus(el, d.key, d.kind); });
+      s.on('connect', () => { if (cur === 'device') { emit('sensor_watch', 'on'); ledOff(true); } });   // 다시 붙으면 다시 부탁하고 눈도 꺼진 상태로 맞춘다
+      s.on('dev_status', (d) => {
+        if (!d) return;
+        // 색을 바꿀 때마다 '켰어요' 가 깜빡이지 않게 — LED 는 실패와 [끄기]만 알린다
+        if (d.box === 'led' && d.key === 'ld_on_done') { if ($id('ld_status').dataset.kind === 'err') setStatus($id('ld_status'), '', ''); return; }
+        setStatus($id(d.box === 'led' ? 'ld_status' : 'ol_status'), d.key, d.kind);
+      });
     }
   }
 
@@ -155,7 +175,7 @@
   let cur = '';
   function enter(name) {
     if (cur === 'device' && name !== 'device') emit('sensor_watch', 'off');
-    if (name === 'device' && cur !== 'device') { emit('sensor_watch', 'on'); setStatus($id('sn_status'), 'sn_watching', ''); }
+    if (name === 'device' && cur !== 'device') { emit('sensor_watch', 'on'); setStatus($id('sn_status'), 'sn_watching', ''); ledOff(true); }
     cur = name;
   }
 
