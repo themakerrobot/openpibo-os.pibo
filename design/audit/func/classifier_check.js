@@ -479,13 +479,14 @@ const SRC_NAME = { image: '이미지', hand: '손', face: '얼굴', pose: '포�
       try { process.kill(-C.server.pid, 'SIGTERM'); } catch (e) { try { process.kill(C.server.pid, 'SIGTERM'); } catch (e2) {} }
       const ban = await pg.waitForSelector('.pb-banner', { timeout: 15000 }).then(() => pg.evaluate(() => ({ text: document.querySelector('.pb-banner__text').textContent,
         acts: [...document.querySelectorAll('.pb-banner__actions button')].map((b) => b.textContent) })), () => null);
+      // 실제처럼: [다시 켜기]를 누르면(IDE 로 enable=on) 그다음에 서버가 켜진다 — 먼저 켜 두면 화면이 스스로 다시 붙어 버튼이 필요 없다
+      hits.length = 0;
+      await pg.evaluate(() => { window.__toasts = []; });
+      await pg.click('.pb-banner__actions button >> nth=0').catch(() => {});
+      await sleep(1000);
       const { spawn } = require('child_process');
       const child = spawn(C.server.cmd[0], C.server.cmd.slice(1), { env: Object.assign({}, process.env, C.server.env), detached: true, stdio: 'ignore' });
       fs.writeFileSync(path.join(C.tmp, 'server2.pid'), String(child.pid));
-      hits.length = 0;
-      await pg.evaluate(() => { window.__toasts = []; });
-      await sleep(2500);
-      await pg.click('.pb-banner__actions button >> nth=0').catch(() => {});
       const gone = await pg.waitForFunction(() => { const b = document.querySelector('.pb-banner'); return !b || b.hidden || !b.offsetParent; }, null, { timeout: 30000 }).then(() => true, () => false);
       const cnt1 = await pg.evaluate(() => [...document.querySelectorAll('[data-count]')].map((e) => e.textContent).join(','));
       rep(ban && /꺼졌어요/.test(ban.text) && ban.acts[0] === '다시 켜기' && hits.some((u) => /\/classifier\?enable=on/.test(u)) && gone && pg.url() === url0 && cnt0 === cnt1,
