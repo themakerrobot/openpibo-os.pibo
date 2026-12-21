@@ -153,6 +153,14 @@ def _pibo_server(s):
   m = s.mark(); c.emit('play_frame', 0); time.sleep(2.6)
   n_zero = len(servo_moves(s, m))
   ck(f'{P}-12', n_abc == 0 and n_zero == 3, f'반복 횟수 글자 → 무시({n_abc}) · 0 → 1번으로({n_zero}, 기대 3)')
+  # 도는 중에 다시 [실행] · [정지] 직후 [실행] — 앞 동작이 남아 두 동작의 서보 명령이 섞이지 않는다(261221)
+  for cid, stop_first, why in (('12b', False, '도는 중에 [실행] 을 또 누름'), ('12c', True, '[정지] 직후 바로 [실행]')):
+    c.emit('play_frame', 5); time.sleep(1.4)
+    if stop_first:
+      c.emit('stop_frame'); time.sleep(0.05)
+    m = s.mark(); c.emit('play_frame', 1); time.sleep(3)
+    mv = servo_moves(s, m)
+    ck(f'{P}-{cid}', [a[1:] for a in mv] == exp[:3], f'{why} → 새 동작 한 번(3줄)만 나간다 {[a[1:2] + a[-1:] for a in mv]}')
   # 빈 표 실행 → 오류 없이 아무것도 안 함
   c.emit('init_frame'); time.sleep(0.2)
   m = s.mark(); c.emit('play_frame', 1); time.sleep(1.2)
