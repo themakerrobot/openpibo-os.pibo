@@ -183,7 +183,7 @@ def zip_bytes(entries, deflate=False):
 
 
 def old624_zip():
-  """pibo-lab [분류툴]이 내보내던 모양(TF.js) — 지금 로봇은 못 읽는다"""
+  """예전 판(624) TF.js 분류기 모델 zip 모양 — 지금 로봇은 못 읽는다"""
   return zip_bytes([('model.json', '{}'), ('weightsSpecs.json', '[]'), ('weights.bin', b'\0' * 8), ('labels.txt', 'a\nb\n')])
 
 
