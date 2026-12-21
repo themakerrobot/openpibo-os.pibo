@@ -898,6 +898,13 @@ teach-lab 과 같은 기능(이미지·손·얼굴·포즈 가르치기)을 파�
 과 특징 모델 파일(`.tflite`/`.task`)이 들어간다. teach-lab 파이썬 내보내기와 같은 형식이라
 `pip install teachlab` 으로 PC 에서도 돈다. `samples.json` 은 [이어서 배우기] 용이다.
 
+**[가져오기](261221, 사용자)** — 보관함 위 줄과 빈 보관함 화면의 [가져오기]로 [내려받기] zip 을 다시 넣는다(다른 로봇에서 받은 것도). `POST /api/models/import`(`file`, 고를 때 `name`).
+- zip 은 `<폴더>/project.json …`([내려받기] 모양) 또는 맨 위에 파일만. **읽는 것은 `project.json`·`classifier.json`·`classifier.bin`·`samples.json` 넷뿐** — 특징 모델·`labels.txt` 는 로봇의 것으로 새로 만든다(남이 준 파일을 그대로 두지 않게). 검사·쓰기는 [저장]과 같은 `write_model`(임시 폴더에 쓰고 바꿔 끼움, pi 소유)
+- **덮어쓰지 않는다** — 같은 이름이 있으면 `이름_1`·`이름_2`(IDE 올리기와 같은 규칙, 응답 `renamed`). 이름은 준 이름 → zip 안 폴더 → `project.json` 이름 → zip 파일 이름 순
+- 막는 것: zip 아님·`..`/절대 경로(`err_import_zip`), 모델이 둘(`err_import_many`)·없음(`err_import_none`), 예전 판(624, pibo-lab [분류툴] TF.js — `model.json`·`weights.bin`)은 `err_import_old`('예전 판(624)에서 만든 모델이라… 다시 가르쳐 주세요'), 올리는 zip·푼 파일 합 64MB(`err_import_big`), 잘못된 종류(`err_model_bad`)
+- **IDE 서랍에 zip 을 올려도 풀지 않는다**(그대로 저장) — 풀기는 넣지 않기로(사용자, 261221)
+- 확인(컨테이너): 서버 18/18, F-CLS 에 API·화면 항목(빈 보관함 버튼·받은 zip → `_1`·624 zip 안내). **실제 태블릿에서 zip 고르기 확인 필요**
+
 블록: `[분류기 모델 … 불러오기]`(260929 전엔 '이미지 모델 설정하기')에 폴더 `mymodel`, 이름 칸에 모델 이름.
 예전엔 이름 칸이 둘(모델·라벨)이었는데 라벨 칸을 뺐다(261001v1, 두 리포). 예전에 저장한 프로그램은 `customblock_callback.js` 끝의
 불러오기 감싸개가 `labelpath` 입력을 걷어내고 연다(없는 입력이 있으면 Blockly 가 `MissingConnection` 으로 멈춘다 — 없는 필드는 경고만).
