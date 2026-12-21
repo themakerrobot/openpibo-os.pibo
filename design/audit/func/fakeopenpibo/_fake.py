@@ -160,7 +160,7 @@ def _call(name, args, self=None):
     except Exception: pass
     return fn
   if name.endswith('.Dialog.set_llm_model'):
-    if args.get('model') not in ('general', 'themaker-ko', 'themaker-en', 'gemma3'):
+    if args.get('model') not in ('general', 'themaker-ko', 'themaker-en', 'themaker-emotion', 'gemma3'):
       raise ValueError(f'unknown model {args.get("model")}')
   if short.endswith('_vis') or short in ('draw',):
     return np.array(args.get('img', args.get('image')) if isinstance(args.get('img', args.get('image')), np.ndarray) else _img())

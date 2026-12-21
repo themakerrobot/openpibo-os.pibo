@@ -405,7 +405,39 @@ def s10(repos):
     for n in ast.walk(tree):
       if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs and re.search(r'[가-힣]', n.value):
         bad.append(f'{name}/ide/run_ide.py:{n.lineno}: 문자열에 한글(서버는 키를 보낸다) {n.value[:30]!r}')
-  report('S10', 'CLAUDE.md 규칙(옛 서버·유닛·keepalive·서버 한글·앱 안 소리 크기·확인창·언어 쿠키)', bad)
+    # 블록 [대화 모델 고르기] 의 더메이커 감정(261221) — 라이브러리가 옮겨 둔 시스템 글·감정 9가지가 학습 때 글(chat/model.py)과 같아야 한다
+    def lit(path, names):
+      t = ast.parse(open(os.path.join(repo, path), encoding='utf-8').read())
+      out = {}
+      for n in ast.walk(t):
+        if isinstance(n, ast.Assign):
+          for tg in n.targets:
+            if isinstance(tg, ast.Name) and tg.id in names:
+              try:
+                out[tg.id] = ast.literal_eval(n.value)
+              except ValueError:
+                pass
+      return out
+    import importlib.util, sys as _sys
+    cdir = os.path.join(repo, 'chat')
+    _sys.path.insert(0, cdir)
+    try:
+      for k in ('lines', 'model'):
+        _sys.modules.pop(k, None)
+      spec = importlib.util.spec_from_file_location('model', os.path.join(cdir, 'model.py'))
+      mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+      m = {'SYSTEM': mod.SYSTEM, 'SYSTEM_EN': mod.SYSTEM_EN, 'LABELS': mod.SCHEMA['properties']['감정']['enum']}
+    finally:
+      _sys.path.remove(cdir)
+      for k in ('lines', 'model'):
+        _sys.modules.pop(k, None)
+    s = lit('openpibo/speech.py', {'EMOTIONS', '_EMOTION_SYSTEMS'})
+    sysd = s.get('_EMOTION_SYSTEMS', {})
+    if sysd.get('ko') != m['SYSTEM'] or sysd.get('en') != m['SYSTEM_EN']:
+      bad.append(f'{name}/openpibo/speech.py: 감정 모델 시스템 글이 chat/model.py SYSTEM·SYSTEM_EN 과 다르다(학습 글과 같아야)')
+    if tuple(m['LABELS']) != tuple(s.get('EMOTIONS', ())):
+      bad.append(f'{name}/openpibo/speech.py: EMOTIONS 가 chat/model.py 감정 목록과 다르다')
+  report('S10', 'CLAUDE.md 규칙(옛 서버·유닛·keepalive·서버 한글·앱 안 소리 크기·확인창·언어 쿠키·감정 모델 글)', bad)
 
 
 # ── S12 docstring :param 이름 = 실제 인자 ────────────────────────────────
