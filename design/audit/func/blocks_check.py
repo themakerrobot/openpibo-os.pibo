@@ -138,8 +138,75 @@ def check(repo, port):
     F.ck(f'F-BLK-{prod}-{t}', t not in fails, ' | '.join(fails.get(t, []))[:700] or ('note: ' + ' | '.join(notes[t])[:300] if t in notes else ''))
   shutil.rmtree(exdir, ignore_errors=True)
 
+EMO_CHILD = r"""
+import sys, os, json, tempfile, importlib.util
+repo = sys.argv[1]
+sys.path.insert(0, repo)
+import requests
+import openpibo.speech as S
+D = S.Dialog
+spec = importlib.util.spec_from_file_location('emo_model', os.path.join(repo, 'chat', 'model.py'))
+sys.path.insert(0, os.path.join(repo, 'chat'))
+M = importlib.util.module_from_spec(spec); spec.loader.exec_module(M)
+d = tempfile.mkdtemp(); D.LLM_DIR = d
+for n in ('themaker-emotion', 'themaker-ko'): open(os.path.join(d, n + '.gguf'), 'w').close()
+sent = []; reply = {'v': None}
+class R:
+  def __init__(self, c): self.c = c
+  def raise_for_status(self): pass
+  def json(self): return {'choices': [{'message': {'content': self.c}}]}
+def post(url, json=None, timeout=None, **k):
+  sent.append(json)
+  if isinstance(reply['v'], Exception): raise reply['v']
+  return R(reply['v'])
+requests.post = post
+S.requests.post = post
+out = []
+def ck(name, ok, det=''): out.append([name, bool(ok), str(det)[:200]])
+dlg = D()
+try: dlg.set_llm_model('nope'); ck('set-bad-name', False, 'no ValueError')
+except ValueError: ck('set-bad-name', True)
+try: dlg.set_llm_model('themaker-en'); ck('set-missing-file', False, 'no FileNotFoundError')
+except FileNotFoundError: ck('set-missing-file', True)
+ck('set-emotion', dlg.set_llm_model('themaker-emotion') is True and dlg.llm_model == 'themaker-emotion', dlg.llm_model)
+def ask(text, content):
+  sent.clear(); reply['v'] = content
+  return dlg.call_llm(text)
+r = ask('오늘 그림 대회에서 상 받았어', '{"감정": "뿌듯함", "대상": "그림"}')
+p = sent[-1] if sent else {}
+sch = (p.get('response_format') or {}).get('json_schema', {}).get('schema', {})
+ck('ko-answer', r == '뿌듯함', r)
+ck('ko-request', p.get('messages', [{}])[0].get('content') == M.SYSTEM and p.get('temperature') == 0.0
+   and sch.get('properties', {}).get('감정', {}).get('enum') == list(M.SCHEMA['properties']['감정']['enum']), json.dumps(p, ensure_ascii=False)[:150])
+r = ask('강아지가 아파', '{"감정": "슬픔", "대상": "강아')
+ck('cut-json', r == '슬픔', r)
+r = ask('음', '{"감정": "놀람", "대상": ""}'); ck('out-of-list', r == '보통', r)
+r = ask('음', 'not json'); ck('garbage', r == '보통', r)
+r = ask('I won the race today', '{"감정": "기쁨", "대상": "race"}')
+ck('en-system', r == '기쁨' and sent and sent[-1]['messages'][0]['content'] == M.SYSTEM_EN, r)
+sent.clear(); r = dlg.call_llm(''); ck('empty-no-request', r == '보통' and not sent, (r, len(sent)))
+sent.clear(); reply['v'] = requests.ConnectionError('down')
+try: dlg.call_llm('안녕'); ck('server-down-raises', False, 'no exception')
+except Exception as e: ck('server-down-raises', True)
+dlg.set_llm_model('themaker-ko'); r = ask('안녕', '안녕하세요!')
+ck('ko-model-unchanged', r == '안녕하세요!' and 'response_format' not in sent[-1], r)
+print(json.dumps(out, ensure_ascii=False))
+"""
+
+def emotion_lib(repo):
+  """블록 [대화 모델 고르기 (더메이커 감정)] + [AI에게 말하기] — 가짜 openpibo 가 아니라 진짜 Dialog 로(서버 요청만 가짜, 261221)"""
+  prod = F.product(repo)
+  r = subprocess.run([sys.executable, '-c', EMO_CHILD, repo], capture_output=True, text=True, timeout=120, cwd=repo)
+  try:
+    res = json.loads(r.stdout.strip().splitlines()[-1])
+  except Exception:
+    F.ck(f'F-BLK-{prod}-EMO', False, (r.stderr or r.stdout)[-300:]); return
+  for name, ok, det in res:
+    F.ck(f'F-BLK-{prod}-EMO-{name}', ok, det)
+
 if __name__ == '__main__':
   repos = [F.PIBO] + [os.path.abspath(a) for a in sys.argv[1:]]
   for i, r in enumerate(repos):
     check(r, 19210 + i)
+    emotion_lib(r)
   F.finish()
