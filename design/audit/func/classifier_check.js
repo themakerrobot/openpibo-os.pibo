@@ -466,7 +466,9 @@ const SRC_NAME = { image: '이미지', hand: '손', face: '얼굴', pose: '포�
     hits.length = 0;
     const pg2 = await ctx.newPage();
     await pg2.goto(C.url, { waitUntil: 'load' });
-    await sleep(500);
+    // 고정 0.5초 대신 화면이 다 뜰 때까지(사용권을 쥠 + 앱 모듈이 끝까지 돎) — 느린 때 앱의 beforeunload 가 아직 안 걸려 실패했다(261221)
+    await pg2.waitForFunction(() => window.PiboUI && PiboUI.leaseOwn && PiboUI.leaseOwn() && document.querySelector('#tabs button[data-tab="store"]'), null, { timeout: 15000 }).catch(() => {});
+    await sleep(1500);
     await pg2.close({ runBeforeUnload: true });
     await sleep(1000);
     rep(hits.some((u) => /\/classifier\?enable=off/.test(u)), '깨끗한 화면 탭 닫기 → /classifier?enable=off 보냄', JSON.stringify(hits));
