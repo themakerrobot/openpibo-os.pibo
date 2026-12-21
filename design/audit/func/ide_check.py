@@ -245,13 +245,13 @@ def check(repo, port):
     ck('screen_reset', 'network_disp.py' in calls().split('--mark--')[-1], calls()[-200:])
     import cv2, numpy as np
     jpg = cv2.imencode('.jpg', np.zeros((10, 10, 3), np.uint8))[1].tobytes()
-    c.clear(); j('post', '/show', files={'data': ('f', jpg, 'image/png')}); d = c.upd('image')
-    ck('show', d and d['filepath'] == '/home/pi/.tmp.jpg' and len(d['image']) > 10)
+    c.clear(); j('post', '/show', files={'data': ('f', jpg, 'image/png')}); d = c.upd('image_bin')
+    ck('show', d and d['filepath'] == '/home/pi/.tmp.jpg' and len(d['image_bin']) > 10)
     # 블록이 만든 imshow_to_ide 가 이 서버로 오는지(가짜 openpibo 의 진짜 Camera 코드)
     c.clear()
     e = dict(os.environ); e.update(fenv); e['FAKE_IDE_URL'] = base
     subprocess.run([F.PY, '-c', 'from openpibo.vision_camera import Camera\nc=Camera()\nc.imshow_to_ide(c.read(), 0.5)'], env=e, timeout=20, cwd='/tmp')
-    ck('imshow_to_ide-reaches-ide', c.upd('image', 3) is not None)
+    ck('imshow_to_ide-reaches-ide', c.upd('image_bin', 3) is not None)
     # ── 앱 켜기·끄기 ─────────────────────────────────────
     def app(u, sleep=1.0):
       open(p.calls, 'a').write('--mark--\n'); requests.get(base + u, timeout=30); time.sleep(sleep)
