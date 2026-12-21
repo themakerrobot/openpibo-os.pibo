@@ -13,6 +13,7 @@
 MediaPipe 가 있는 파이썬(기기와 같은 mediapipe 0.10.18): CLS_PY(없으면 이 파이썬). 없으면 손·얼굴·포즈의 로봇 쪽 견주기는 SKIP
 포트 19430~19439. 모델은 임시 폴더(PIBO_MODEL_ROOT)에 — /home/pi 는 건드리지 않는다
 """
+import io
 import json
 import os
 import random
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -148,6 +150,96 @@ def has_mediapipe():
   return subprocess.run([CLS_PY, '-c', 'import mediapipe, onnxruntime'], capture_output=True).returncode == 0
 
 
+def post_form(url, fields=None, files=None, timeout=60):
+  """multipart/form-data — files: {이름: (파일 이름, 바이트)}"""
+  import uuid
+  import urllib.error
+  import urllib.request
+  bd = uuid.uuid4().hex
+  body = b''
+  for k, v in (fields or {}).items():
+    body += f'--{bd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n'.encode() + str(v).encode('utf-8') + b'\r\n'
+  for k, (fn, data) in (files or {}).items():
+    body += (f'--{bd}\r\nContent-Disposition: form-data; name="{k}"; filename="{fn}"\r\n'
+             'Content-Type: application/octet-stream\r\n\r\n').encode('utf-8') + data + b'\r\n'
+  body += f'--{bd}--\r\n'.encode()
+  req = urllib.request.Request(url, data=body, method='POST', headers={'Content-Type': f'multipart/form-data; boundary={bd}'})
+  try:
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+      return r.status, json.loads(r.read().decode('utf-8'))
+  except urllib.error.HTTPError as e:
+    try:
+      return e.code, json.loads(e.read().decode('utf-8'))
+    except ValueError:
+      return e.code, {}
+
+
+def zip_bytes(entries, deflate=False):
+  b = io.BytesIO()
+  with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED if deflate else zipfile.ZIP_STORED) as z:
+    for n, d in entries:
+      z.writestr(n, d)
+  return b.getvalue()
+
+
+def old624_zip():
+  """pibo-lab [분류툴]이 내보내던 모양(TF.js) — 지금 로봇은 못 읽는다"""
+  return zip_bytes([('model.json', '{}'), ('weightsSpecs.json', '[]'), ('weights.bin', b'\0' * 8), ('labels.txt', 'a\nb\n')])
+
+
+def import_api(dev, repo, url, models):
+  """[가져오기] 서버(POST /api/models/import, 261221) — 덮어쓰지 않음·특징 모델·labels.txt 는 로봇 것·나쁜 zip 막기.
+  끝나면 만든 모델을 지운다(화면 시험은 빈 보관함에서 시작한다)"""
+  ex = os.path.join(repo, 'classifier', 'static', 'models', 'mobilenet_v3_small_embedder.tflite')
+  proj = {'source': 'image', 'classes': ['빨간 공', '파란 상자'], 'sampleCounts': [3, 3], 'trainedAt': '2026-12-21'}
+  clf = {'format': 'teachlab-classifier', 'classes': ['빨간 공', '파란 상자'], 'totalCount': 10}
+  good = [('project.json', json.dumps(proj)), ('classifier.json', json.dumps(clf)), ('classifier.bin', b'\0' * 40)]
+  made = []
+  try:
+    c, j = post_form(url + 'api/models', {'name': '가져오기'}, {'project': ('p', json.dumps(proj).encode()),
+         'classifier_json': ('c', json.dumps(clf).encode()), 'classifier_bin': ('b', b'\0' * 40), 'samples': ('s', b'{"x":1}')})
+    made.append('가져오기')
+    c, z = http('GET', url + 'api/models/' + urllib.parse.quote('가져오기') + '/zip', raw=True)
+    c1, j1 = post_form(url + 'api/models/import', files={'file': ('가져오기.zip', z)})
+    c2, j2 = post_form(url + 'api/models/import', files={'file': ('가져오기.zip', z)})
+    n1, n2 = (j1.get('model') or {}).get('name'), (j2.get('model') or {}).get('name')
+    made += [x for x in (n1, n2) if x]
+    d = os.path.join(models, n1 or '-')
+    files = sorted(os.listdir(d)) if os.path.isdir(d) else []
+    R.check(c1 == 200 and n1 == '가져오기_1' and j1.get('renamed') is True and n2 == '가져오기_2'
+            and files == sorted(['classifier.bin', 'classifier.json', 'labels.txt', 'mobilenet_v3_small_embedder.tflite', 'project.json', 'samples.json'])
+            and json.load(open(os.path.join(d, 'project.json'), encoding='utf-8'))['name'] == n1,
+            f'[{dev}] 가져오기: [내려받기] zip → 같은 이름이 있으면 _1·_2(덮어쓰지 않음), 파일 6개', json.dumps([c1, j1, j2, files], ensure_ascii=False)[:600])
+    flat = zip_bytes(good + [('labels.txt', 'evil'), ('mobilenet_v3_small_embedder.tflite', b'evil'), ('__MACOSX/._project.json', b'x')])
+    c3, j3 = post_form(url + 'api/models/import', {'name': '준이름'}, {'file': ('zzz.zip', flat)})
+    n3 = (j3.get('model') or {}).get('name')
+    made += [n3] if n3 else []
+    d3 = os.path.join(models, n3 or '-')
+    lab = open(os.path.join(d3, 'labels.txt'), encoding='utf-8').read() if os.path.isdir(d3) else ''
+    same_ex = os.path.isdir(d3) and open(os.path.join(d3, 'mobilenet_v3_small_embedder.tflite'), 'rb').read() == open(ex, 'rb').read()
+    R.check(c3 == 200 and n3 == '준이름' and lab == '빨간 공\n파란 상자\n' and same_ex,
+            f'[{dev}] 가져오기: 파일만 압축한 zip·준 이름 → 그 이름, labels.txt·특징 모델은 로봇 것으로 새로', json.dumps([c3, j3, lab], ensure_ascii=False)[:400])
+    bad = {
+      'err_import_old': old624_zip(),
+      'err_import_zip': b'not a zip',
+      'err_import_zip ..': zip_bytes([('../project.json', '{}')]),
+      'err_import_many': zip_bytes([('a/project.json', '{}'), ('b/project.json', '{}')]),
+      'err_import_none': zip_bytes([('readme.txt', 'x')]),
+      'err_model_bad': zip_bytes([('project.json', json.dumps(dict(proj, source='voice')))] + good[1:]),
+      'err_import_big': zip_bytes(good + [('samples.json', b'\0' * (65 * 1024 * 1024))], deflate=True),
+    }
+    got = {}
+    for k, data in bad.items():
+      c, j = post_form(url + 'api/models/import', files={'file': ('a.zip', data)})
+      got[k] = (c, j.get('error'))
+    left = sorted(x for x in os.listdir(models) if x.startswith('.'))
+    R.check(all(c == 400 and e == k.split()[0] for k, (c, e) in got.items()) and not left,
+            f'[{dev}] 가져오기: 예전 판(624)·zip 아님·../·두 모델·모델 없음·잘못된 종류·풀면 64MB 넘음 → 각 안내(400)·임시 폴더 없음', json.dumps([got, left], ensure_ascii=False))
+  finally:
+    for n in made:
+      shutil.rmtree(os.path.join(models, n), ignore_errors=True)
+
+
 def run(dev, repo, base, ip, imgs):
   REPO_NOW[0] = repo
   tmp = tempfile.mkdtemp(prefix=f'func_cls_{dev}_')
@@ -166,6 +258,11 @@ def run(dev, repo, base, ip, imgs):
       return
     cfg = {'dev': dev, 'url': f'http://{ip}:{port}/', 'ip': ip, 'port': port, 'ctl': ctl, 'models': models, 'hw_log': hw_log, 'tmp': tmp,
            'imgs': imgs, 'size': size, 'mp': has_mediapipe()}
+    import_api(dev, repo, cfg['url'], models)
+    old_zip = os.path.join(tmp, 'old624.zip')
+    with open(old_zip, 'wb') as f:
+      f.write(old624_zip())
+    cfg['old_zip'] = old_zip
     out_json = os.path.join(tmp, 'browser_result.json')
     cfg['out'] = out_json
     cfg['server'] = {'pid': p.pid, 'cmd': [PY, os.path.join(HERE, 'serve_classify.py'), repo, hw_log, str(port)],

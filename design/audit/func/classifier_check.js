@@ -72,6 +72,13 @@ const SRC_NAME = { image: '이미지', hand: '손', face: '얼굴', pose: '포�
   try {
     await page.goto(C.url, { waitUntil: 'load' });
     await page.waitForFunction(() => document.querySelectorAll('.cls-card').length === 2, null, { timeout: 15000 });
+    // 빈 보관함 — [학습하러 가기] 옆에 [가져오기](261221)
+    await page.click('#tabs button[data-tab="store"]');
+    await page.waitForSelector('.store-empty', { timeout: 8000 }).catch(() => {});
+    const emp = await page.evaluate(() => ({ imp: !!document.querySelector('.store-empty [data-import]'), top: !!document.querySelector('#store_import'),
+      txt: (document.querySelector('.store-empty [data-import]') || {}).textContent || '' }));
+    rep(emp.imp && emp.top && emp.txt === '가져오기', '빈 보관함에도 [가져오기](위 줄·빈 화면 둘 다)', JSON.stringify(emp));
+    await page.click('#tabs button[data-tab="learn"]');
     await waitFrames(1, 20000);
     const s0 = await page.evaluate(() => ({ src: document.querySelector('#src_seg [aria-selected=true]').dataset.src, cards: document.querySelectorAll('.cls-card').length,
       ar: document.getElementById('stage').style.getPropertyValue('--ar-w') + 'x' + document.getElementById('stage').style.getPropertyValue('--ar-h'),
@@ -357,6 +364,24 @@ const SRC_NAME = { image: '이미지', hand: '손', face: '얼굴', pose: '포�
     for (let i = 0; i < zbuf.length - 4; i++) if (zbuf.readUInt32LE(i) === 0x02014b50) { const n = zbuf.readUInt16LE(i + 28); names.push(zbuf.slice(i + 46, i + 46 + n).toString('utf8')); }
     rep(names.length === 6 && names.every((n) => n.indexOf('이미지-새이름/') === 0) && dl.suggestedFilename() === '이미지-새이름.zip',
       '[⋯] → 내려받기 → 이미지-새이름.zip (폴더 안 파일 6개)', JSON.stringify({ names, fn: dl.suggestedFilename() }));
+    // 가져오기(261221) — 방금 받은 zip 을 다시 넣으면 같은 이름이 있어 '이미지-새이름_1'. 예전 판(624) zip 은 안내
+    await pg.evaluate(() => { window.__toasts = []; });
+    await pg.setInputFiles('#import_input', zp);
+    await pg.waitForSelector('.store-card h3[title="이미지-새이름_1"]', { timeout: 15000 }).catch(() => {});
+    const ti = await pg.evaluate(() => window.__toasts.slice());
+    const imDir = path.join(C.models, '이미지-새이름_1');
+    const imFiles = fs.existsSync(imDir) ? fs.readdirSync(imDir).sort() : [];
+    const imPj = imFiles.includes('project.json') ? JSON.parse(fs.readFileSync(path.join(imDir, 'project.json'), 'utf8')).name : '';
+    rep(imFiles.length === 6 && imPj === '이미지-새이름_1' && ti.some((x) => /새 이름으로 가져왔어요: "이미지-새이름_1"/.test(x)) && fs.existsSync(path.join(C.models, '이미지-새이름')),
+      '[가져오기] → 받은 zip → 같은 이름이 있어 이미지-새이름_1(파일 6개·원래 것 그대로)·안내', JSON.stringify({ imFiles, imPj, ti }));
+    if (C.old_zip) {
+      await pg.evaluate(() => { window.__toasts = []; });
+      await pg.setInputFiles('#import_input', C.old_zip);
+      await sleep(1500);
+      const to = await pg.evaluate(() => window.__toasts.slice());
+      const dis = await pg.evaluate(() => [...document.querySelectorAll('[data-import]')].some((b) => b.disabled));
+      rep(to.some((x) => /예전 판\(624\)/.test(x)) && !dis, '[가져오기] → 예전 판(624) 모델 zip → 안내·버튼 다시 켜짐', JSON.stringify({ to, dis }));
+    }
     // 지우기 — 빨간 [지우기]
     await pg.evaluate(() => { window.__toasts = []; });
     await openMenu('이미지-새이름');
