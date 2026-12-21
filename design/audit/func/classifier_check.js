@@ -372,7 +372,7 @@ const SRC_NAME = { image: '이미지', hand: '손', face: '얼굴', pose: '포�
     const imDir = path.join(C.models, '이미지-새이름_1');
     const imFiles = fs.existsSync(imDir) ? fs.readdirSync(imDir).sort() : [];
     const imPj = imFiles.includes('project.json') ? JSON.parse(fs.readFileSync(path.join(imDir, 'project.json'), 'utf8')).name : '';
-    rep(imFiles.length === 6 && imPj === '이미지-새이름_1' && ti.some((x) => /새 이름으로 가져왔어요: "이미지-새이름_1"/.test(x)) && fs.existsSync(path.join(C.models, '이미지-새이름')),
+    rep(imFiles.length === 6 && imPj === '이미지-새이름_1' && ti.some((x) => /"이미지-새이름_1" 이름으로 가져왔어요\./.test(x)) && fs.existsSync(path.join(C.models, '이미지-새이름')),
       '[가져오기] → 받은 zip → 같은 이름이 있어 이미지-새이름_1(파일 6개·원래 것 그대로)·안내', JSON.stringify({ imFiles, imPj, ti }));
     if (C.old_zip) {
       await pg.evaluate(() => { window.__toasts = []; });
