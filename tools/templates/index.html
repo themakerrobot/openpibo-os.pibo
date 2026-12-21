@@ -640,7 +640,7 @@
                 <div class="s-status" id="sn_status" role="status"></div>
               </div>
               <div class="dv-fig">
-                <img src="../static/pibo_body.min.png" alt="" draggable="false">
+                <img data-src="../static/pibo_body.min.png" alt="" draggable="false">
                 <button type="button" class="dv-eye dv-eye--r" data-eye="r" data-title-key="ld_eye_r"></button>
                 <button type="button" class="dv-eye dv-eye--l" data-eye="l" data-title-key="ld_eye_l"></button>
                 <canvas class="dv-chest" id="dv_oled" width="128" height="64"></canvas>
@@ -730,7 +730,7 @@
   <script src="../static/vendor/three-pibo.min.js?ver=r160b"></script>
   <script src="../static/motion3d.js?ver=261204v1"></script>
   <script src="../static/index.js?ver=261216v2"></script>
-  <script src="../static/devpanel.js?ver=261216v3"></script>
+  <script src="../static/devpanel.js?ver=261221v1"></script>
   <script>/* [동작] 표가 비면 안내를 보인다(pibo-ui.css 의 .motion-table-wrap[data-empty]). :has() 를 안 쓰려고 tbody 를 지켜본다 */
   (function () { var tb = document.querySelector('#motor_table > tbody'), wrap = tb && tb.closest('.motion-table-wrap');
     if (!tb || !wrap || !window.MutationObserver) return;

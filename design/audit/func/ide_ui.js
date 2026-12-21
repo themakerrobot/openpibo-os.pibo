@@ -127,6 +127,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.selectOption('#language', 'en'); await sleep(800);
   ck('lang-en', (await p.evaluate(() => document.cookie)).includes('pibo_lang=en') && (await p.evaluate(() => Blockly.Msg.FLAG_EVENT)) && !/[가-힣]/.test(await p.evaluate(() => Blockly.Msg.FLAG_EVENT)));
   await p.selectOption('#language', 'ko'); await sleep(500);
+  // [모니터 화면에 보여주기] — /show 그림이 바이트 그대로 와서 실행 화면에 그려지는지(261221, 네트워크 점검)
+  const jpgB64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDn6KKKAP/Z';
+  const live = [];
+  for (let i = 0; i < 2; i++) {
+    await p.evaluate(async (b) => { const bin = Uint8Array.from(atob(b), (c) => c.charCodeAt(0)); const fd = new FormData(); fd.append('data', new Blob([bin], { type: 'image/jpeg' }), 'f.jpg'); await fetch('/show', { method: 'POST', body: fd }); }, jpgB64);
+    await sleep(700);
+    live.push(await p.evaluate(() => { const im = document.getElementById('v2_live_img'); return [im.getAttribute('src') || '', im.naturalWidth]; }));
+  }
+  ck('show-live-binary', live.every(([u, w]) => /^blob:/.test(u) && w > 0) && live[0][0] !== live[1][0], JSON.stringify(live));
   ck('pageerror', errs.length === 0, errs.join(' / '));
   await b.close();
 })().catch((e) => { console.log(`F-IDEUI-${PROD}-crash\tFAIL\t${e}`); process.exit(2); });

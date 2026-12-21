@@ -176,6 +176,8 @@
   let cur = '';
   function enter(name) {
     if (cur === 'device' && name !== 'device') emit('sensor_watch', 'off');
+    // 사진(278KB)은 [기기] 칸을 처음 열 때 받는다(261221, 네트워크 점검 — 전엔 도구를 열 때마다 받았다)
+    if (name === 'device') document.querySelectorAll('.dv-fig img[data-src]').forEach((im) => { im.src = im.getAttribute('data-src'); im.removeAttribute('data-src'); });
     if (name === 'device' && cur !== 'device') { emit('sensor_watch', 'on'); setStatus($id('sn_status'), 'sn_watching', ''); ledOff(true); }
     cur = name;
   }
