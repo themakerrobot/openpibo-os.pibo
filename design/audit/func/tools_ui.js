@@ -249,7 +249,7 @@ async function pibo(browser, lang) {
   ck(`${P}25`, dl2 && dl2.suggestedFilename() === 'capture.jpg', `[사진 저장] ${dl2 && dl2.suggestedFilename()}`);
   // 카메라 위치(고개) 슬라이더
   m0 = mark(L);
-  await page.$eval('#v_pan_range', (e) => { e.value = '20'; e.dispatchEvent(new Event('click')); });
+  await page.$eval('#v_pan_range', (e) => { e.value = '20'; e.dispatchEvent(new Event('change')); });
   await page.click('#v_tilt_reset'); await sleep(400);
   const wpan = bins(L, 'servo', m0).filter((a) => a[0] === 'write').map((a) => a[1] + ':' + a[2]);
   ck(`${P}26`, wpan.includes('4:200') && wpan.includes('5:0'), `[카메라 위치] 좌우 20 · 위아래 처음 → 서보 ${wpan}`);

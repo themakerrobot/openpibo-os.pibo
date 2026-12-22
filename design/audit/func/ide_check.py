@@ -248,6 +248,12 @@ def check(repo, port):
     c.clear(); c.emit('load_example', ex[0]); d = c.upd('filepath')
     stem, ext = os.path.splitext(ex[0])
     ck('load_example', d and d['filepath'] == f'/home/pi/code/{stem}_1{ext}' and not os.path.exists(d['filepath']) and d.get('example') == ex[0], str(d and d['filepath']))
+    # 파이썬 모드(261222): 화면이 바꾼 코드를 같은 이름의 .py 새 파일로 — 파일은 아직 안 생긴다
+    c.clear(); c.emit('load_example', {'name': ex[0], 'code': 'print(1)\n'}); d = c.upd('filepath')
+    ck('load_example-py', d and d['filepath'] == f'/home/pi/code/{stem}.py' and d['code'] == 'print(1)\n' and not os.path.exists(d['filepath']), str(d))
+    c.clear(); c.emit('load_example', {'name': ex[0], 'code': 5}); ck('load_example-py-bad', c.dialog() == 'err_not_found')
+    src = j('get', '/example_src?name=' + ex[0]); bad = [j('get', '/example_src?name=' + n).status_code for n in ('', '../code/a.py', '.x', 'none.json')]
+    ck('example_src', src.status_code == 200 and src.content == open('/home/pi/examples/' + ex[0], 'rb').read() and bad == [404] * 4, str(bad))
     c.clear(); c.emit('load_example', '../code/a.py'); ck('load_example-bad', c.dialog() == 'err_not_found')
     fi = j('get', '/file_index').json(); ck('file_index', fi and all(x['path'].endswith(('.py', '.json')) for x in fi) and fi == sorted(fi, key=lambda x: -x['mtime']), str(fi[:2]))
     ez = j('get', '/ez_lists').json()
