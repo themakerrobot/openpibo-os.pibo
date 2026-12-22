@@ -6,7 +6,7 @@
 piBo Help
 ====================================
 
-How to use piBo Maker (Home, Coding, Tools, Teach AI, Chat, Card coding, Robot Play), the list of blocks, and the ``openpibo`` Python API.
+How to use piBo Maker (Home, Coding, Tools, Teach AI, Chat, Card coding, Robot play), the list of blocks, and the ``openpibo`` Python API.
 
 .. raw:: html
 
