@@ -1049,7 +1049,7 @@ body.pb-v2 #article_motion > section.pibo-section, body.pb-v2 #article_device > 
 body.pb-v2 #article_motion > section.pibo-section, body.pb-v2 #article_device > .dv-robot { --v2-ink-3: var(--v2-ink-2); }   /* 하늘색 위 보조 글자는 한 단계 진하게 */
 
 /* [음성] 배치(261222, 시안) — 왼쪽: 말할 글자를 크게 → [말하기] → 목소리 / 오른쪽: 로봇 자리(하늘색) — 둥근 마이크 → 들은 말(말풍선) → 로봇 → 녹음 */
-body.pb-v2 #article_speech { display: grid !important; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); gap: var(--sp-3); align-items: stretch; min-height: calc(100vh - var(--header-h) - 34px); max-width: 1400px !important; }
+body.pb-v2 #article_speech { display: grid !important; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); gap: var(--sp-3); align-items: stretch; min-height: calc(100vh - var(--header-h) - var(--pb-devbar, 0px) - 34px); max-width: 1400px !important; }
 body.pb-v2 #article_speech[style*="display: none"] { display: none !important; }
 body.pb-v2 #article_speech > section { width: auto; margin: 0; padding: 22px 26px 24px; display: flex; flex-direction: column; }
 body.pb-v2 #article_speech .s-speak > .s-text-row { order: 1; } body.pb-v2 #article_speech .s-speak > .s-btn-row { order: 2; } body.pb-v2 #article_speech .s-speak > .s-voice-row { order: 3; }
@@ -1106,3 +1106,35 @@ html[data-style="dev"] #s_robot_art { display: none; }   /* 개발자 스타일�
   body.pb-v2 .mhead { gap: 6px; } body.pb-v2 .mhead > .mpanel__add { gap: 4px !important; }
   body.pb-v2 #article_motion .mpanel__add #add_frame_bt > i, body.pb-v2 #article_motion .mhead #init_bt > i { display: none; }
 }
+
+/* ══ 개발자 스타일 [음성] (261222, 사용자 승인 시안) — 네 칸: tts · stt / 파형 · 같은 일을 하는 코드. 칸 제목 줄·값 입력 칸 ══ */
+html[data-style="dev"] body.pb-v2 #article_speech.is-dev { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(230px, 1fr); gap: 0; max-width: none !important; min-height: calc(100vh - var(--header-h) - var(--pb-devbar, 0px)); }
+#article_speech.is-dev { --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "D2Coding", monospace; }
+html[data-style="dev"] body.pb-v2 #article_speech.is-dev > section { padding: 0 20px 18px !important; border: 0; border-right: 1px solid var(--v2-line-2); border-bottom: 1px solid var(--v2-line-2); border-radius: 0; background: var(--v2-canvas) !important; box-shadow: none; }
+#article_speech.is-dev .s-title-row, #article_speech.is-dev > .s-rec > div:first-child, #article_speech.is-dev .sd-h { display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 0 -20px 16px !important; padding: 0 20px; border-bottom: 1px solid var(--v2-line-2); background: var(--v2-surface); font: 400 14px/1.4 var(--font-ui); color: var(--v2-ink-2); }
+#article_speech.is-dev .sd-h b { font-weight: 700; color: var(--v2-ink); }
+body.pb-v2 #article_speech.is-dev h3.mark { margin: 0; font-size: 14px; font-weight: 400; color: var(--v2-ink-2); }
+#article_speech.is-dev h3.mark::before { content: "tts"; display: inline !important; position: static; width: auto; height: auto; margin: 0 8px 0 0; background: none; font: 700 14px/1 var(--mono); color: var(--v2-ink); }
+#article_speech.is-dev .s-rec h3.mark::before { content: "stt"; }
+#article_speech.is-dev .s-title-row .s-status { margin-left: auto; font-size: 14px; }
+/* 이름표 + 값 칸 */
+#article_speech.is-dev .s-text-row, #article_speech.is-dev .s-voice-row, #article_speech.is-dev .s-vol-row, #article_speech.is-dev .s-btn-row { display: grid !important; grid-template-columns: 84px minmax(0, 1fr); gap: 0 14px; align-items: center; margin: 0 0 12px !important; }
+#article_speech.is-dev .s-text-row { align-items: start; } #article_speech.is-dev .s-text-row::before { padding-top: 10px; }
+#article_speech.is-dev .s-text-row::before { content: "text"; } #article_speech.is-dev .s-voice-row::before { content: "voice"; }
+#article_speech.is-dev .s-text-row::before, #article_speech.is-dev .s-voice-row::before, #article_speech.is-dev .sd-l { font: 14px/1.4 var(--mono); color: var(--v2-ink-3); }
+#article_speech.is-dev .s-speak > .s-text-row { order: 1; } #article_speech.is-dev .s-speak > .s-voice-row { order: 2 !important; } #article_speech.is-dev .s-vol-row { order: 3; } #article_speech.is-dev .s-speak > .s-btn-row { order: 4 !important; }
+html[data-style="dev"] body.pb-v2 #article_speech.is-dev .s-voice-row > .label, html[data-style="dev"] body.pb-v2 #article_speech.is-dev .s-voice-row > .pb-sep, html[data-style="dev"] body.pb-v2 #article_speech.is-dev .s-voice-row > #s_voice_tiles { display: none !important; }
+html[data-style="dev"] body.pb-v2 #article_speech.is-dev .s-voice-row > select { display: block !important; width: 100%; height: 36px; font: 14px/1.4 var(--mono); }
+#article_speech.is-dev .s-vol-row output { display: block; height: 36px; padding: 0 12px; border: 1px solid var(--v2-line-2); border-radius: 4px; font: 14px/34px var(--mono); color: var(--v2-ink-2); }
+html[data-style="dev"] body.pb-v2 #article_speech.is-dev .s-speak textarea#s_tts_val { min-height: 84px; padding: 9px 12px; font: 15px/1.5 var(--mono); border-radius: 4px; }
+#article_speech.is-dev .s-btn-row { display: flex !important; gap: 8px; padding-left: 98px; } #article_speech.is-dev .s-btn-row .s-count { margin-left: auto; font-family: var(--mono); }
+/* 듣기 — 둥근 마이크 대신 보통 버튼 */
+html[data-style="dev"] body.pb-v2 #article_speech.is-dev .s-rec #stt_bt { width: auto; min-height: 0; height: var(--ctl-lg); padding: 0 16px !important; gap: 8px; border-radius: 2px; background: var(--v2-dark) !important; color: var(--v2-on-dark); }
+html[data-style="dev"] body.pb-v2 #article_speech.is-dev .s-rec #stt_bt > i { width: auto; height: auto; font-size: 14px; background: none !important; box-shadow: none !important; color: inherit; }
+html[data-style="dev"] body.pb-v2 #article_speech.is-dev .s-rec #stt_bt b { font-size: 14px; } #article_speech.is-dev .s-rec #stt_bt small { display: none !important; }
+#article_speech.is-dev .s-rec #stt_status { flex: 1 1 auto !important; }
+html[data-style="dev"] body.pb-v2 #article_speech.is-dev .s-rec .stt-result { min-height: 60px; margin: 0 0 12px; border: 1px solid var(--v2-line-2); border-radius: 4px; background: var(--v2-surface); font-family: var(--mono); font-size: 15px; } #article_speech.is-dev .s-rec .stt-result::after { display: none; }
+html[data-style="dev"] body.pb-v2 #article_speech.is-dev .s-rec .s-rec-sub { margin-top: 6px; }
+.sd-wave p { margin: 10px 0 0; font: 13px/1.5 var(--mono, monospace); color: var(--v2-ink-3); }
+html[data-style="dev"] #article_speech.is-dev .sd-code .pb-code { padding: 0; }
+@media (max-width: 860px) { html[data-style="dev"] body.pb-v2 #article_speech.is-dev { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } }

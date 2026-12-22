@@ -176,6 +176,8 @@ def _(self, timeout, filename, end_silence):
   time.sleep(float(ctl('listen_sec', 0.3)))
   if ctl('listen_fail'):
     raise RuntimeError('fake mic failure')
+  if filename:   # 들은 소리를 남긴다(도구 [음성] 파형, 261222)
+    _wav(filename)
   return ctl('stt_text', '안녕하세요 파이보')
 
 # ── modules.usbcam ────────────────────────────────────────────

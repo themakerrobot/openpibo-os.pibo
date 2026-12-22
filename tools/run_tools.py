@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 
 import os,re,json,shutil,logging,asyncio,math
 import argparse
+from openpibo.modules.wavebars import wave_bars
 from threading import Timer
 
 pibo = None
@@ -369,10 +370,13 @@ async def mic(sid, d=None):
       await emit('mic', '')
       return
   await emit('mic', '')
+  await emit('wave', await asyncio.to_thread(wave_bars, '/home/pi/myaudio/mic.wav'))
   pibo.aud.play("/home/pi/myaudio/mic.wav", volume_of(d))
 
 # 음성 인식 — [음성] 의 [말해 보기]. 마이크를 녹음과 같이 쓰므로 같은 잠금(동시에 못 쓴다).
 # 모델을 처음 올릴 때 stt_state loading → 듣기 시작하면 listening → 결과 stt_result {ok, text | error}
+STT_WAV = '/home/pi/.tmp_stt.wav'   # 방금 들은 소리 — 개발자 스타일 [음성] 의 파형(261222)
+
 @app.sio.on('stt')
 async def stt(sid, d=None):
   if pibo is None:
@@ -386,7 +390,8 @@ async def stt(sid, d=None):
         await emit('stt_state', 'loading')
         await asyncio.to_thread(pibo.stt_warm)
       await emit('stt_state', 'listening')
-      text = await asyncio.to_thread(pibo.stt, sec or 10)
+      text = await asyncio.to_thread(pibo.stt, sec or 10, STT_WAV)
+      await emit('wave', await asyncio.to_thread(wave_bars, STT_WAV))
       await emit('stt_result', {'ok': True, 'text': str(text or '').strip()})
     except Exception as ex:
       logging.error(f'[stt] Error: {ex}')

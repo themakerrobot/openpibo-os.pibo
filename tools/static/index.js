@@ -1377,6 +1377,29 @@ const getSpeech = (socket) => {
   ttsCount();
 
 
+  // 개발자 스타일(261222, 사용자 승인 시안): 값 입력 칸처럼 · 파형 · 같은 일을 하는 코드(키트 devSpeech). 목소리는 목록에서 고른다
+  if (window.PiboUI && PiboUI.isDev()) {
+    const art = document.getElementById("article_speech");
+    art.classList.add("is-dev");
+    const vol = document.createElement("div");
+    vol.className = "speech-input-group s-vol-row"; vol.innerHTML = '<span class="sd-l">volume</span><output></output>';
+    document.querySelector("#article_speech .s-btn-row").before(vol);
+    const dv = PiboUI.devSpeech({ root: art, text: () => $("#s_tts_val").val(), voice: () => voiceSel.value, mic: () => true,
+      volume: (v) => { vol.lastChild.textContent = `${v} (${t("vol_default")})`; } });
+    const names = () => { voiceSel.setAttribute("aria-label", t("voice_type")); Array.from(voiceSel.options).forEach((o) => { if (o.value !== "espeak") o.textContent = `${o.value} · ${t(o.dataset.key)}`; }); };   // piBrain 도구와 같게 'f1 · 여성 1'
+    names();
+    $("#s_tts_val").on("input", dv.code);
+    voiceSel.addEventListener("change", dv.code);
+    if (PiboUI.defaultVoice) PiboUI.defaultVoice().then(() => setTimeout(dv.code, 0));
+    socket.on("wave", dv.wave);
+    document.getElementById("language").addEventListener("change", () => setTimeout(() => { names(); dv.draw(); }, 0));
+    const st = { tts: "", stt: "" };
+    const bar = () => ["tts", "stt"].forEach((k) => PiboUI.devBar(k, st[k] ? `${k} ${t("dev_st_" + st[k])}` : ""));
+    socket.on("voice_state", (s) => { st.tts = s; bar(); });
+    socket.on("stt_state", (s) => { st.stt = s; bar(); });
+    socket.on("stt_result", (d) => { st.stt = d && d.ok ? "ready" : "error"; bar(); });
+  }
+
   let micTimer = null;
 
   socket.on("mic", function (d) {
