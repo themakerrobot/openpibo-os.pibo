@@ -522,13 +522,13 @@ const getVisions = (socket) => {
   window.refreshFace = paintFace;
   paintFace();
 
-  $("#v_tilt_range").on("click touchend", function (evt) {
+  $("#v_tilt_range").on("change", function (evt) {
     $("#m5_range").val(Number($("#v_tilt_range").val()));
     $("#m5_value").val(Number($("#v_tilt_range").val()));
     $("#v_location").text(`${$("#m4_range").val()}, ${$("#m5_range").val()}`);
     socket.emit("set_motor", { idx: 5, pos: Number($("#v_tilt_range").val()) });
   });
-  $("#v_pan_range").on("click touchend", function (evt) {
+  $("#v_pan_range").on("change", function (evt) {
     $("#m4_range").val(Number($("#v_pan_range").val()));
     $("#m4_value").val(Number($("#v_pan_range").val()));
     $("#v_location").text(`${$("#m4_range").val()}, ${$("#m5_range").val()}`);
@@ -905,11 +905,15 @@ const getMotions = (socket) => {
       fitBar();
       document.querySelectorAll("#motor_table > tbody > tr").forEach((tr, i) => tr.toggleAttribute("data-sel", picked && frames[i] === ms));
     };
-    let frameData = [];
+    let frameData = [], tableWas = null;
     window.afterMotionTable = (data) => {
       frameData = data.map((f) => ({ seq: Math.round(Number(f.seq)), d: f.d.slice() }));
       frames = data.map((f) => Math.round(Number(f.seq)));
       window.motionFrameCount = frames.length;   // 떠나기 전에 묻기(아래 motionUnsaved)
+      // 다른 칸에 갔다 온 것뿐이면(표가 그대로) 적어 둔 시간을 지우지 않는다(261222)
+      const same = window.motionBack && JSON.stringify(data) === tableWas;
+      window.motionBack = false; tableWas = JSON.stringify(data);
+      if (same) { updateScene(); return; }
       timeIn.value = frames.length ? (frames[frames.length - 1] + STEP_MS) / 1000 : 0;
       timeIn.classList.remove("is-bumped"); void timeIn.offsetWidth; timeIn.classList.add("is-bumped");
       updateScene();
@@ -1511,6 +1515,7 @@ const handleMenu = (name) => {
     socket.emit("disp_vision");
     socket.emit("cam_list");
   } else if (name === "motion") {
+    window.motionBack = true;
     socket.emit("disp_motion");
   } else if (name === "speech") {
     socket.emit("voice_warm");   // 목소리 모델을 미리 올린다(이미 올라와 있으면 서버가 무시)

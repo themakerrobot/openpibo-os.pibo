@@ -174,7 +174,7 @@ async function ui(br) {
     if (!/kids\d|\.json/.test(t)) throw new Error('알림 ' + t);
   });
   await step('정지(센서 기다리는 중)', async () => {
-    await pg.click('#clear_bt');
+    await pg.click('#clear_bt'); await pg.click('.pb-confirm [data-c=ok]', { timeout: 1500 }).catch(() => {});
     await pg.locator('#pal_tabs .kids-ptab.k-sense').click();
     await pg.locator('#palette .kcard').first().click();
     await pg.click('#run_bt');
@@ -184,7 +184,7 @@ async function ui(br) {
     if (!(await vis('#run_bt'))) throw new Error('[실행] 이 다시 안 보임');
   });
   await step('재주 탭에 저장한 재주 → 놓고 실행', async () => {
-    await pg.click('#clear_bt');
+    await pg.click('#clear_bt'); await pg.click('.pb-confirm [data-c=ok]', { timeout: 1500 }).catch(() => {});
     await pg.locator('#pal_tabs .kids-ptab.k-trick').click();
     const n = await pg.locator('#palette .kcard').count();
     if (n !== 1) throw new Error('재주 탭 카드 ' + n);
