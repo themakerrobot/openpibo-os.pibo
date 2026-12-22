@@ -123,6 +123,9 @@ def products(argv):
   """[(이름, 리포)] — 인자로 PiBrain 리포를 주면 둘 다"""
   out = [('pibo', PIBO)]
   for a in argv:
-    if not a.startswith('-') and os.path.isdir(os.path.join(a, '.git')):
-      out.append(('pibrain', os.path.abspath(a)))
+    if a.startswith('-'):
+      continue
+    if not os.path.exists(os.path.join(a, '.git')):      # git worktree 는 .git 이 파일이다 — 말없이 건너뛰면 파이보만 돌고 통과로 보였다(261222)
+      sys.exit(f'PiBrain 리포가 아니에요: {a}')
+    out.append(('pibrain', os.path.abspath(a)))
   return out
