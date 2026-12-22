@@ -68,7 +68,8 @@ def motion():
   m = Motion(); n = len(servo())
   m.set_speeds([10] * 10); m.set_accelerations([5] * 10)
   s = servo(n)
-  e = [raises(m.set_speeds, [1, 2]), raises(m.set_accelerations, 'abc'), raises(m.set_motor, -1, 0), raises(m.set_speed, 0, 256)]
+  e = [raises(m.set_speeds, [1, 2]), raises(m.set_accelerations, 'abc'), raises(m.set_motor, -1, 0), raises(m.set_speed, 0, 256),
+       raises(m.set_speeds, [0] * 9 + [256]), raises(m.set_accelerations, [-1] + [0] * 9)]
   db = m.get_motion()
   return (s == [['speed', 'all'] + ['10'] * 10, ['accelerate', 'all'] + ['5'] * 10] and all(e) and servo(n) == s and len(db) >= 20 and bool(m.get_motion('greeting')),
           f'set_speeds·set_accelerations {s} · 틀린 값은 서보로 안 감 {e} · 동작 {len(db)}개')
