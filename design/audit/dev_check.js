@@ -7,7 +7,8 @@ const c=await b.newContext({viewport:{width:1366,height:768}});await c.addCookie
 let p=await c.newPage();const er=[];p.on('pageerror',e=>er.push(e.message));
 // 대화 — 도구 줄
 await p.route('**/api/chat',r=>r.fulfill({status:200,contentType:'text/plain',body:JSON.stringify({d:"눈에 빨간불을 켰어요! it's"})+'\n'+JSON.stringify({done:true,sec:4.8,speak:true,tools:[['light','빨강',true],['look','',false]]})+'\n'}));
-await p.goto(H+(18030+off)+'/?ide='+(18080+off));await p.waitForSelector('#model_cards .chat-card',{timeout:15000}).catch(()=>{});await p.click('#model_cards .chat-card >> nth=1').catch(()=>{});await p.waitForFunction(()=>document.querySelector('#try button')&&!document.querySelector('#try button:disabled'),null,{timeout:15000});
+await p.goto(H+(18030+off)+'/?ide='+(18080+off));await p.waitForFunction(()=>document.querySelectorAll('#model_sel option').length>2,null,{timeout:15000});await p.waitForTimeout(400);if(await p.isVisible('#model_cards .chat-card >> nth=1'))await p.click('#model_cards .chat-card >> nth=1');else await p.selectOption('#model_sel','themaker-ko');   // 앞 시험이 이미 모델을 골라 뒀을 수 있다
+await p.waitForFunction(()=>document.querySelector('#try button')&&!document.querySelector('#try button:disabled'),null,{timeout:15000});
 await p.fill('#text',"it's 빨간불\\ 켜");await p.keyboard.press('Enter');await p.waitForTimeout(800);
 const m=await p.evaluate(()=>[...document.querySelectorAll('.msg')].map(e=>e.innerText));ck(pd+' 도구 줄',/불빛\('빨강'\) ok/.test(m[1])&&/보기\(\) fail/.test(m[1])&&/4.8/.test(m[1]),m);
 const cd=await p.$eval('#dev_code pre',e=>e.textContent);ck(pd+' 코드 따옴표',cd.includes("'it\\'s 빨간불\\\\ 켜'"),cd);
