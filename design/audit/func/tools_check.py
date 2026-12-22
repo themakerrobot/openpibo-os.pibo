@@ -21,6 +21,10 @@ P = 'F-TOOLS'
 B = 'F-BTOOLS'
 
 
+def wave_ok(w):
+  """도구 [음성] 파형(openpibo/modules/wavebars.py) — 막대 150개, 가장 큰 칸이 1(소리가 없으면 0)"""
+  return isinstance(w, dict) and len(w.get('bars') or []) == 150 and w['sec'] > 0 and 0 <= min(w['bars']) and max(w['bars']) in (0.0, 1.0)
+
 def jpeg(b):
   if isinstance(b, str):
     import base64
@@ -436,6 +440,8 @@ def _pibo_server(s):
   i = c.n(); c.emit('stt', {'time': 10})
   r = c.wait('stt_result', since=i, timeout=8)
   states = [e[2] for e in c.since(i, 'stt_state')]
+  wv = [e[2] for e in c.since(i, 'wave')]
+  ck(f'{P}-56W', len(wv) == 1 and wave_ok(wv[0]), f'받아쓰기 뒤 파형 {str(wv)[:120]}')
   ck(f'{P}-56', r == {'ok': True, 'text': '안녕하세요 파이보'} and states == ['loading', 'listening'], f'[말해 보기] 처음 → loading·listening·결과 {states} {r}')
   m = s.mark(); i = c.n(); c.emit('stt', {'time': 10}); r = c.wait('stt_result', since=i, timeout=8)
   ck(f'{P}-57', r and r['ok'] and [e[2] for e in c.since(i, 'stt_state')] == ['listening'] and s.calls('SpeechToText.listen', m) == [{'timeout': 10, 'filename': '/home/pi/.tmp_stt.wav', 'end_silence': 0.8}],
@@ -683,6 +689,8 @@ def _pibrain_server(s):
   r0 = get(s, '/record_replay')
   m = s.mark(); r = get(s, '/record?sec=3'); time.sleep(0.3)
   ar = s.bins('arecord', m); pl = s.bins('play', m)
+  wv = r.pop('wave', None) if isinstance(r, dict) else None
+  ck(f'{B}-25W', wave_ok(wv), f'녹음 뒤 파형 {str(wv)[:120]}')
   r2 = get(s, '/record_replay')
   rb = [get(s, '/record?sec=0'), get(s, '/record?sec=31')]
   ck(f'{B}-25', r0 == {'ok': False, 'error': 'record_none'} and r == {'ok': True} and ar and ar[0][ar[0].index('-d') + 1] == '4'
@@ -690,6 +698,8 @@ def _pibrain_server(s):
      f'녹음 3초·다시 듣기·0/31초 거절 {r0} {ar[:1]}')
   s.set(stt_text='hello pibrain')
   r1 = get(s, '/stt_warm'); r2 = get(s, '/stt?sec=10'); r3 = get(s, '/mic_info')
+  wv = r2.pop('wave', None) if isinstance(r2, dict) else None
+  ck(f'{B}-26W', wave_ok(wv), f'받아쓰기 뒤 파형 {str(wv)[:120]}')
   m = s.mark(); get(s, '/stt?sec=99')
   ck(f'{B}-26', r1 == {'ok': True} and r2 == {'ok': True, 'text': 'hello pibrain'} and r3['stt_ready'] is True
      and s.calls('SpeechToText.listen', m) == [{'timeout': 30, 'filename': '/home/pi/.tmp_stt.wav', 'end_silence': 0.8}], f'받아쓰기 {r2} · 99초 → 30')

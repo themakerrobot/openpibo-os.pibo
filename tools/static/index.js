@@ -1386,7 +1386,7 @@ const getSpeech = (socket) => {
     document.querySelector("#article_speech .s-btn-row").before(vol);
     const dv = PiboUI.devSpeech({ root: art, text: () => $("#s_tts_val").val(), voice: () => voiceSel.value, mic: () => true,
       volume: (v) => { vol.lastChild.textContent = `${v} (${t("vol_default")})`; } });
-    const names = () => Array.from(voiceSel.options).forEach((o) => { if (o.value !== "espeak") o.textContent = `${o.value} · ${t(o.dataset.key)}`; });   // piBrain 도구와 같게 'f1 · 여성 1'
+    const names = () => { voiceSel.setAttribute("aria-label", t("voice_type")); Array.from(voiceSel.options).forEach((o) => { if (o.value !== "espeak") o.textContent = `${o.value} · ${t(o.dataset.key)}`; }); };   // piBrain 도구와 같게 'f1 · 여성 1'
     names();
     $("#s_tts_val").on("input", dv.code);
     voiceSel.addEventListener("change", dv.code);
