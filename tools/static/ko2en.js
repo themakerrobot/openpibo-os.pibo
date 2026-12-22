@@ -199,7 +199,11 @@ const translations = {
   // 로봇 준비 실패(261126)
   robot_init_fail:     { ko: "로봇을 준비하지 못했어요.", en: "Could not get the robot ready." },
   robot_init_fail_tip: { ko: "[다시 켜기]를 눌러 보고, 계속 안 되면 로봇을 다시 켜 주세요.", en: "Press [Restart]. If it keeps failing, restart the robot." },
-  v_result_ph: { ko: "기능을 고르면 결과가 여기에 나와요.", en: "Pick a feature and the result shows up here." },   // 261130
+  v_result_of: { ko: (n) => `${n} 결과`, en: (n) => `${n} — result` },   // 261222 인식 결과 칸(pibo-ui.js seeResult)
+  v_result_none: { ko: "아직 찾지 못했어요", en: "Nothing found yet" },
+  v_result_hint_obj: { ko: "물건을 카메라 앞에 놓아 보세요.", en: "Put an object in front of the camera." },
+  v_result_hint_me: { ko: "카메라 앞에 서서 모습을 보여 주세요.", en: "Stand in front of the camera." },
+  v_result_hint_code: { ko: "코드가 카메라에 다 보이게 들어 주세요.", en: "Hold the code so the camera can see all of it." },
   // [동작] 3D 화면(261202, motion3d.js)
   m3_head:       { ko: "고개", en: "Head" },
   m3_right:      { ko: "로봇 오른쪽", en: "Robot's right" },
@@ -251,14 +255,15 @@ const translations = {
   ld_red:         { ko: "빨강 값", en: "Red value" },
   ld_green:       { ko: "초록 값", en: "Green value" },
   ld_blue:        { ko: "파랑 값", en: "Blue value" },
-  ld_off:         { ko: "끄기", en: "Turn off" },
+  ld_off:         { ko: "끄기", en: "Off" },
   ld_presets:     { ko: "빠른 색", en: "Quick colors" },
   ld_c_red:       { ko: "빨강", en: "Red" },
   ld_c_green:     { ko: "초록", en: "Green" },
   ld_c_blue:      { ko: "파랑", en: "Blue" },
+  ld_c_yellow:    { ko: "노랑", en: "Yellow" },
   ld_c_orange:    { ko: "주황", en: "Orange" },
   ld_c_purple:    { ko: "보라", en: "Purple" },
-  ld_c_white:     { ko: "흰색", en: "White" },
+  ld_c_white:     { ko: "하양", en: "White" },
   ld_on_done:     { ko: "켰어요", en: "On" },
   ld_off_done:    { ko: "껐어요", en: "Off" },
   ol_title:       { ko: "화면", en: "Screen" },

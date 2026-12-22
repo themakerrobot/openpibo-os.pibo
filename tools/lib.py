@@ -439,6 +439,7 @@ class Pibo:
     return self.motion_p
 
   def play_frame(self, cycle):
+    self.mot.stop()   # 돌던 동작이 있으면 끝낸다(261221) — [실행]을 두 번 누르면 두 동작의 서보 명령이 섞여 나갔다
     raw = self.make_raw()
     Thread(name='play_frame', target=self.mot.set_motion_raw, args=(raw, int(cycle)), daemon=True).start()
 

@@ -160,7 +160,7 @@ async function b2(br) {
         const L = s[k].label;
         if (w >= 1000) {
           if (!L) bad.push(`${tag}: ${k} 글자 없음`);
-          else if (L.fs !== '13px' || !(+L.fw >= 700)) bad.push(`${tag}: ${k} 글자 ${L.fs}/${L.fw}(13px/700)`);
+          else if (L.fs !== '14px' || +L.fw >= 600) bad.push(`${tag}: ${k} 글자 ${L.fs}/${L.fw}(14px/보통 — 앱마다 다른 단추보다 옅게, 261222)`);
         } else if (L) bad.push(`${tag}: ${k} 글자 '${L.text}' — 999px 이하는 아이콘만`);
       }
     }

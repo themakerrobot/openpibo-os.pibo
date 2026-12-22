@@ -17,7 +17,7 @@ The robot status (battery, temperature, memory, WiFi, serial, uptime) is on the 
 | **Chat** | Chat in text with the language model (LLM) running inside piBo | Home screen [Chat] |
 | **Teach AI** | Collect examples with the camera and teach your own AI | Home screen [Teach AI] |
 | **Card coding** | Elementary students teach the robot friend tricks with cards (no coding) — Challenges · Make · My tricks. The top of its start screen shows challenges done, stars and tricks. Challenges are grouped by topic and can be done in any order | Home screen [Card coding] |
-| **Robot play** | **Pet** (look after your robot friend) and **Remote control** (buttons move the robot right away — arrows and motions that don't use the legs) | Home screen [Robot play] |
+| **Robot play** | **Pet** (look after your robot friend) and **Remote control** (buttons move the robot right away — arrows, motions that don't use the legs, eye colors and faces on the chest screen) | Home screen [Robot play] |
 | **Help** | This document | Home screen [Help] |
 
 ```{note}
@@ -91,7 +91,7 @@ Try piBo's features one at a time, without code. Pick [Motion], [Camera], [Speec
 
 Collect examples with the camera and teach the AI, for example "this is a cat, this is food".
 
-**Training steps** above the camera (① Collect examples → ② Teach the AI → ③ Save and test, with the [Teach the AI] button) outline the step to do now in blue and check off finished steps.
+Above the camera you see the **steps** (1 Collect → 2 Teach → 3 Save and test) and one sentence that says **what to do now**. Only the button to press next is filled, and [Teach the AI] appears once at least two classes have examples.
 
 1. **What should it learn from?** — Image (the whole picture) · Hand (hand shape) · Face (expression) · Pose (body posture)
 2. Name each **class** and keep pressing **[Hold to collect]** to collect examples. You can also upload files with [Photos].
@@ -123,7 +123,7 @@ Chat in text with the language model (LLM) that runs inside piBo. Choose a model
 | TheMaker EN | The English version of TheMaker. If the model file is not on the robot, it shows "(not installed)" and can't be chosen |
 | TheMaker Feelings | Tell it about your day — it notices the feeling (happy, proud, sad, angry, worried, bored, tired, neutral) and reacts with fitting words and lights and motions. Korean and English (it answers in the language you use) |
 
-TheMaker listens and **chooses a tool by itself**. The tool it ran appears in small text under the answer (for example `Light red`). Things to try stay in the **[Try saying]** box during the chat too (to the right on wide screens, above the input on narrow ones). Open **[What the robot can do]** below it to see the values each tool can use (light colors, motions), phrases like "stop" and "just talk", and what it cannot do (it starts folded).
+TheMaker listens and **chooses a tool by itself**. The tool it ran appears in small text under the answer (for example `Light red`). Things to try are shown large in the middle at first, and move to the **[Try saying]** box once you start chatting (to the right on wide screens, above the input on narrow ones). Open **[What the robot can do]** below it to see the values each tool can use (light colors, motions), phrases like "stop" and "just talk", and what it cannot do (it starts folded).
 
 | Tool | Try saying | What it does |
 |---|---|---|

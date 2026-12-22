@@ -64,7 +64,11 @@ def _pibo_server(s):
   m = s.mark()
   for i in range(10):
     c.emit('set_motor', {'idx': i, 'pos': 30 - i})
-  time.sleep(1.0)
+  writes = lambda: [a for a in s.bins('servo', m) if a[0] == 'write']
+  end = time.time() + 6      # 명령마다 servo 를 세 번 띄운다 — 느린 컴퓨터에서는 1초가 넘는다
+  while len(writes()) < 10 and time.time() < end:
+    time.sleep(0.1)
+  time.sleep(0.3)
   w = [a for a in s.bins('servo', m) if a[0] == 'write']
   sp = [a for a in s.bins('servo', m) if a[0] == 'speed']
   ac = [a for a in s.bins('servo', m) if a[0] == 'accelerate']
@@ -153,6 +157,17 @@ def _pibo_server(s):
   m = s.mark(); c.emit('play_frame', 0); time.sleep(2.6)
   n_zero = len(servo_moves(s, m))
   ck(f'{P}-12', n_abc == 0 and n_zero == 3, f'반복 횟수 글자 → 무시({n_abc}) · 0 → 1번으로({n_zero}, 기대 3)')
+  # 도는 중에 다시 [실행] · [정지] 직후 [실행] — 앞 동작이 남아 두 동작의 서보 명령이 섞이지 않는다(261221)
+  for cid, stop_first, why in (('12b', False, '도는 중에 [실행] 을 또 누름'), ('12c', True, '[정지] 직후 바로 [실행]')):
+    c.emit('play_frame', 5); time.sleep(1.4)
+    if stop_first:
+      c.emit('stop_frame'); time.sleep(0.05)
+    m = s.mark(); c.emit('play_frame', 1); time.sleep(3)
+    mv = servo_moves(s, m)
+    got = [a[1:] for a in mv]
+    # 새 동작 3줄. 멈추기 직전에 이미 띄운 앞 동작 한 줄은 허용한다(servo 가 따로 뜨는 프로세스라 새 첫 줄보다 조금 늦게 적힐 수 있다)
+    ok = any(g == exp[:3] for g in (got, got[1:], got[:1] + got[2:]))
+    ck(f'{P}-{cid}', ok, f'{why} → 새 동작 한 번(3줄)만 나간다 {[a[1:2] + a[-1:] for a in mv]}')
   # 빈 표 실행 → 오류 없이 아무것도 안 함
   c.emit('init_frame'); time.sleep(0.2)
   m = s.mark(); c.emit('play_frame', 1); time.sleep(1.2)

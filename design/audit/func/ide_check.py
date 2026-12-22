@@ -177,6 +177,17 @@ def check(repo, port):
     t0 = time.time(); d = run('import os\nos.system("sleep 30 &")\nprint("bg")\n'); dt = time.time() - t0
     ck('run-bg-child-exit-fast', d and dt < 6, f'{dt:.1f}s')
     c.clear(); c.emit('stop'); ck('stop-idle-exit', c.upd('exit', 3) is not None)
+    # 출력이 넘칠 때(261221): 무한 print 는 중간을 줄여 보내고 [정지] 가 바로 먹는다. 200KB 안쪽은 그대로, 넘쳐도 끝(오류)은 온다
+    c.clear(); c.emit('execute', {'codetype': 'python', 'codepath': '/home/pi/code/run.py', 'codetext': 'while True: print("hello world")\n'})
+    c.upd('record', 6); time.sleep(4); n = len(c.output()); t0 = time.time(); c.emit('stop'); d = c.upd('exit', 8); dt = time.time() - t0
+    ck('flood-limited', 100_000 < n < 450_000 and '[skip ' in c.output(), f'무한 print 4초에 {n:,} 글자(예전 약 2,800만)')
+    ck('flood-stop', d is not None and dt < 2.5, f'[정지] → exit {dt:.1f}초')
+    d = run('for i in range(9000): print("line", i)\n'); o = c.output()
+    ck('output-9000-lines', d and o.count('line ') == 9000 and '[skip' not in o, f'{len(o):,} 글자')
+    d = run('for i in range(60000): print("line", i)\nprint("가"*20000)\n1/0\n'); o = c.output()
+    ck('flood-tail', d and '[skip ' in o and 'Traceback' in o and 'ZeroDivisionError' in o and o.rstrip().endswith('[exit]'), o[-300:])
+    d = run('print("가" * 300000)\n'); o = c.output()
+    ck('flood-one-long-line', d and '[skip ' in o and '가' * 5000 in o and len(o) < 220_000, f'{len(o):,} 글자')
     d = run('print("blk")\n', path='/home/pi/.tmp.py', ev='executeb'); ck('executeb', d and 'blk' in c.output() and open('/home/pi/.tmp.py').read() == 'print("blk")\n')
     c.clear(); c.emit('executeb', {'codetype': 'python', 'codepath': '/etc/x.py', 'codetext': 'x'}); dg = c.upd('dialog', 4)
     ck('executeb-outside', dg and dg['dialog'] == 'err_run_protected')
@@ -247,11 +258,49 @@ def check(repo, port):
     jpg = cv2.imencode('.jpg', np.zeros((10, 10, 3), np.uint8))[1].tobytes()
     c.clear(); j('post', '/show', files={'data': ('f', jpg, 'image/png')}); d = c.upd('image_bin')
     ck('show', d and d['filepath'] == '/home/pi/.tmp.jpg' and len(d['image_bin']) > 10)
+    # 그림은 화면이 받았다고 답해야 다음 것을 보내고 그사이 것은 마지막 한 장만(261221). 답할 줄 모르는 화면(외부 도구)은 5초 뒤부터 예전처럼
+    import engineio
+    raw = []; e0 = engineio.Client(); e0.on('message', lambda m: raw.append(m))
+    e0.connect(base, engineio_path='/socket.io', transports=['polling']); e0.send('0'); time.sleep(0.5)
+    imgs = lambda: [m for m in raw if isinstance(m, (bytes, bytearray))]
+    shot = lambda i: j('post', '/show', files={'data': ('f', jpg + bytes([i]), 'image/jpeg')})
+    c.clear()
+    for i in range(1, 7): shot(i)
+    time.sleep(1); n1 = [m[-1] for m in imgs()]
+    ck('show-ack-client', c.upd('image_bin', 2) is not None and [e[2]['image_bin'][-1] for e in c.ev if e[0] and 'image_bin' in (e[2] or {})][-1] == 6, '답하는 화면은 마지막 그림까지')
+    time.sleep(5); n2 = [m[-1] for m in imgs()]
+    shot(7); time.sleep(0.4); shot(8); time.sleep(0.4); n3 = [m[-1] for m in imgs()]
+    ck('show-latest-only', n1 == [1] and n2 == [1, 6] and n3 == [1, 6, 7, 8], f'답 없는 화면: 1초 {n1} · 6초 {n2} · 그 뒤 {n3}')
+    e0.disconnect()
     # 블록이 만든 imshow_to_ide 가 이 서버로 오는지(가짜 openpibo 의 진짜 Camera 코드)
     c.clear()
     e = dict(os.environ); e.update(fenv); e['FAKE_IDE_URL'] = base
     subprocess.run([F.PY, '-c', 'from openpibo.vision_camera import Camera\nc=Camera()\nc.imshow_to_ide(c.read(), 0.5)'], env=e, timeout=20, cwd='/tmp')
     ck('imshow_to_ide-reaches-ide', c.upd('image_bin', 3) is not None)
+    # ── 저장이 원래 파일을 지키는지(261221): 저장 공간이 꽉 차면 원래 내용 그대로 + 쉬운 안내, 임시 파일이 남지 않는다 ──
+    full = '/home/pi/code/full'; os.makedirs(full)
+    if subprocess.run(['mount', '-t', 'tmpfs', '-o', 'size=64k', 'tmpfs', full]).returncode == 0:
+      try:
+        open(f'{full}/hand.json', 'w').write('x' * 20000)
+        with open(f'{full}/fill', 'wb', buffering=0) as f:
+          try:
+            while True: f.write(b'0' * 4096)
+          except OSError: pass
+        c.clear(); c.emit('save', {'codepath': f'{full}/hand.json', 'codetext': 'y' * 21000}); dg = c.dialog()
+        ck('save-disk-full', dg == 'err_save_space' and open(f'{full}/hand.json').read() == 'x' * 20000 and sorted(os.listdir(full)) == ['fill', 'hand.json'], f'{dg} {os.listdir(full)} {os.path.getsize(full + "/hand.json")}')
+      finally:
+        subprocess.run(['umount', full])
+    else:
+      ck('save-disk-full', False, 'tmpfs 를 못 붙였다(root 필요)')
+    os.rmdir(full)
+    c.clear(); c.emit('save', {'codepath': '/home/pi/code/새 파일.py', 'codetext': 'print("가")\n'}); d = c.upd('saved')
+    st = os.stat('/home/pi/code/새 파일.py')
+    ck('save-mode-owner', d and st.st_mode & 0o777 == 0o644 and st.st_uid == 1000 and open('/home/pi/code/새 파일.py', encoding='utf-8').read() == 'print("가")\n', oct(st.st_mode))
+    os.symlink('/home/pi/code/새 파일.py', '/home/pi/code/link.py')
+    c.clear(); c.emit('save', {'codepath': '/home/pi/code/link.py', 'codetext': 'z=1\n'}); c.upd('saved')
+    ck('save-symlink', os.path.islink('/home/pi/code/link.py') and open('/home/pi/code/새 파일.py').read() == 'z=1\n')
+    for n in range(10): c.emit('save', {'codepath': '/home/pi/code/a.py', 'codetext': f'n={n}\n'})
+    time.sleep(1.5); ck('save-order', open('/home/pi/code/a.py').read() == 'n=9\n' and not [x for x in os.listdir('/home/pi/code') if x.startswith('.save-')], open('/home/pi/code/a.py').read())
     # ── 앱 켜기·끄기 ─────────────────────────────────────
     def app(u, sleep=1.0):
       open(p.calls, 'a').write('--mark--\n'); requests.get(base + u, timeout=30); time.sleep(sleep)

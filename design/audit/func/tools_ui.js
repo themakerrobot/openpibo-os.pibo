@@ -13,6 +13,7 @@ const mark = (f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).lengt
 const bins = (f, name, since) => readLog(f, since).filter((r) => r.k === 'bin' && r.bin === name).map((r) => r.argv);
 const calls = (f, fn, since) => readLog(f, since).filter((r) => r.k === 'call' && r.fn === fn).map((r) => r.a);
 const setCtl = (f, kv) => { let j = {}; try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) {} Object.assign(j, kv); fs.writeFileSync(f + '.tmp', JSON.stringify(j)); fs.renameSync(f + '.tmp', f); };
+const seen = (e) => e.dataset.raw || '';   // 인식 결과 칸(261222) — 화면은 크게 풀어 쓰고 받은 글자는 data-raw 에
 async function until(fn, ms = 6000, step = 100) { const t0 = Date.now(); let v; while (Date.now() - t0 < ms) { try { v = await fn(); if (v) return v; } catch (e) {} await sleep(step); } return v; }
 
 // IDE(80) 흉내: /lease · /ui_voice · /tools?enable=off · 글꼴 · 대문 — 서비스 끄기 요청도 기록한다
@@ -69,8 +70,9 @@ async function pibo(browser, lang) {
     await page.keyboard.type(String(v)); await page.keyboard.press('Enter');
     seq.push(await page.evaluate(() => document.activeElement.closest('[data-m]') ? Number(document.activeElement.closest('[data-m]').dataset.m) : document.activeElement.id));
   }
-  await sleep(500);
-  const w = bins(L, 'servo', m0).filter((a) => a[0] === 'write').map((a) => `${a[1]}:${a[2]}`);
+  const wr = () => bins(L, 'servo', m0).filter((a) => a[0] === 'write').map((a) => `${a[1]}:${a[2]}`);
+  await until(() => wr().length >= ORDER.length, 6000); await sleep(200);   // servo 는 프로세스라 바쁘면 늦게 적힌다
+  const w = wr();
   const wantW = ORDER.map((m, i) => `${m}:${Math.max(lim[m][0], Math.min(lim[m][1], 5 + i)) * 10}`);
   ck(`${P}2`, JSON.stringify(seq) === JSON.stringify([...ORDER.slice(1), 'add_frame_bt']) && JSON.stringify(w) === JSON.stringify(wantW),
      `Enter 마다 다음 모터(5,4,2,8,3,9,1,7,0,6 → [추가·수정]) · 서보 ${w.length}번 ${JSON.stringify(seq)}`);
@@ -201,16 +203,16 @@ async function pibo(browser, lang) {
   const bad = [];
   for (const v of tiles) {
     await page.click(`#v_tiles button[data-v="${v}"]`);
-    const got = await until(async () => { const r = await page.$eval('#v_result', (e) => e.textContent); return r === exp[v] ? 'ok' : null; }, 4000);
+    const got = await until(async () => { const r = await page.$eval('#v_result', seen); return r === exp[v] ? 'ok' : null; }, 4000);
     const pressedT = await page.$eval(`#v_tiles button[data-v="${v}"]`, (e) => e.getAttribute('aria-pressed'));
-    if (!got || pressedT !== 'true') bad.push([v, await page.$eval('#v_result', (e) => e.textContent)]);
+    if (!got || pressedT !== 'true') bad.push([v, await page.$eval('#v_result', seen)]);
     if (v === 'camera') await sleep(900);
   }
   ck(`${P}18`, has && tiles.length === 15 && !bad.length, `타일 ${tiles.length}개 눌러 결과 글자 ${bad.length ? JSON.stringify(bad) : '모두 맞음'}`);
   await page.click('#v_tiles button[data-v="marker"]');
   const mlVis = await page.$eval('#marker_length', (e) => e.offsetParent !== null);
   await page.fill('#marker_length', '5'); await page.press('#marker_length', 'Enter');
-  const mres = await until(async () => (await page.$eval('#v_result', (e) => e.textContent)) === 'id:7 50.0cm', 4000);
+  const mres = await until(async () => (await page.$eval('#v_result', seen)) === 'id:7 50.0cm', 4000);
   ck(`${P}19`, mlVis && mres, `마커일 때만 [마커 길이] 칸 · 5 Enter → 50.0cm`);
   // 탭 가림 → 보내기 멈춤
   const src0 = async () => page.$eval('#v_img', (e) => e.src);
@@ -225,7 +227,7 @@ async function pibo(browser, lang) {
   await page.fill('#face_name', '미나'); await page.click('#face_train_bt'); await sleep(800);
   const fmsg = await page.$eval('#face_msg', (e) => e.textContent);
   const wantF = await T('face_trained', 1, '미나');
-  const nres = await until(async () => (await page.$eval('#v_result', (e) => e.textContent)) === '미나 0.00', 4000);
+  const nres = await until(async () => (await page.$eval('#v_result', seen)) === '미나 0.00', 4000);
   await page.$eval('#face_th', (e) => { e.value = '0.6'; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }); await sleep(500);
   const th = await page.evaluate(async () => (await (await fetch('/face/list')).json()).threshold);
   ck(`${P}21`, fmsg === wantF && nres && th === 0.6, `얼굴 [등록] '${fmsg}' · 구분 결과 미나 0.00 · [기준] 0.6 → 서버 ${th}`);
@@ -391,10 +393,12 @@ async function pibrain(browser, lang) {
   for (const rgb of sw) { await page.click(`.swatch[data-rgb="${rgb}"]`); await sleep(150); }
   await page.fill('#r-num', '10'); await page.dispatchEvent('#r-num', 'input');
   await page.fill('#g-num', '300'); await page.dispatchEvent('#g-num', 'input');
-  await page.click('button[onclick="applyLed()"]'); await sleep(300);
-  await page.click('button[onclick="ledOff()"]'); await sleep(300);
+  await sleep(300);
+  await page.click('.swatch--off'); await sleep(300);
   const leds = readLog(L, m0).filter((r) => r.k === 'led').map((r) => r.rgb.join(','));
-  ck(`${P}3`, JSON.stringify(leds) === JSON.stringify([...sw, '10,255,255', '0,0,0']), `빠른 색 ${sw.length}개·숫자칸(300→255)·[적용]·[끄기] → LED ${JSON.stringify(leds)}`);
+  // 고르면 바로 보낸다(0.12초에 한 번까지, 마지막 색은 꼭) — 하양(255,255,255)에서 R 10 · G 300(→255). 중간 값은 묶여도 된다
+  const uniq = leds.filter((x, i) => x !== leds[i - 1]);
+  ck(`${P}3`, sw.length === 7 && JSON.stringify(uniq) === JSON.stringify([...sw, '10,255,255', '0,0,0']), `누르면 바로 켜짐: 빠른 색 ${sw.length}개·숫자칸(300→255)·[끄기] → LED ${JSON.stringify(leds)}`);
   // 카메라
   await tab('camera'); await sleep(400);
   await page.evaluate(() => fetch('/cam_select?n=0'));   // 앞 언어 차례에서 cam1 로 바꿔 둔 것을 보드 카메라로 되돌린다
@@ -409,19 +413,20 @@ async function pibrain(browser, lang) {
   const bad = [];
   for (const v of vb) {
     await page.click(`.vbtn[onclick*="'${v}'"]`);
-    const want = exp[v] || (await T('result_ph'));
-    const ok = await until(async () => (await page.$eval('#vision-result', (e) => e.textContent)) === want, 4000);
-    if (!ok) bad.push([v, await page.$eval('#vision-result', (e) => e.textContent)]);
+    const want = exp[v];
+    const ok = await until(async () => (await page.$eval('#vision-result', seen)) === want, 4000);
+    const hid = await page.$eval('#vision-result', (e) => e.hidden);   // [시각] 은 결과가 없어 칸을 숨긴다
+    if (!ok || hid !== !want) bad.push([v, await page.$eval('#vision-result', seen), hid]);
   }
   ck(`${P}4`, camOnSrv && photo === 'photo' && !bad.length, `[카메라 켜기](${camOnSrv})·[모니터 화면에 보기](${photo}) · 기능 ${vb.length}개 결과 ${bad.length ? JSON.stringify(bad) : '모두 맞음'}`);
   await page.click(`.vbtn[onclick*="'marker'"]`); await page.fill('#marker-len', '3'); await page.click('button[onclick="updateMarkerLen()"]');
-  const mk = await until(async () => (await page.$eval('#vision-result', (e) => e.textContent)) === 'id:7 30.0cm', 4000);
+  const mk = await until(async () => (await page.$eval('#vision-result', seen)) === 'id:7 30.0cm', 4000);
   ck(`${P}5`, mk, '[마커 길이] 3 [적용] → 30.0cm');
   setCtl(C.ctl, { person: 'Z' });
   await page.click(`.vbtn[onclick*="'face_id'"]`); await sleep(400);
   await page.fill('#face_name', '지호'); await page.click('#face_train_bt'); await sleep(800);
   const fm = await page.$eval('#face_msg', (e) => e.textContent);
-  const fr = await until(async () => (await page.$eval('#vision-result', (e) => e.textContent)) === '지호 0.00', 4000);
+  const fr = await until(async () => (await page.$eval('#vision-result', seen)) === '지호 0.00', 4000);
   ck(`${P}6`, fm === (await T('face_trained', 1, '지호')) && fr, `얼굴 등록 '${fm}' · 구분 결과`);
   setCtl(C.ctl, { usb: ['USB Camera'] });
   await page.focus('#cam-sel'); await sleep(500);

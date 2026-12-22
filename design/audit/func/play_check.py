@@ -29,7 +29,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 PIBO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 PY = sys.executable
-PORTS = {'pibo': 19110, 'pibrain': 19111, 'cancel': 19112, 'restart': 19113, 'ui_pibo': 19114, 'ui_pibrain': 19115,
+PORTS = {'look': 19118, 'pibo': 19110, 'pibrain': 19111, 'cancel': 19112, 'restart': 19113, 'ui_pibo': 19114, 'ui_pibrain': 19115,
          'ide_pibo': 19120, 'ide_pibrain': 19121}
 
 RESULTS = []
@@ -1076,6 +1076,64 @@ print(json.dumps(out, ensure_ascii=False))
       servers.remove(s)
       return not bad, f'조종 중 키우기 꺼짐 · 키우기 켜기·돌보기 409 · 끝나면 200 · 틀림 {bad}'
     check('조종하기와 키우기가 겹치지 않는다', c_drive_pet)
+
+    def c_drive_look():
+      """조종하기 눈 색 · 가슴 화면 표정(261222) — 동작을 끊지 않고, 나갈 때 끈다"""
+      bad = []
+      s = new_server('pibo', 'look', speed=1.0)
+      a = s.api
+      try:
+        import re
+        import numpy as np
+        from PIL import Image
+        d = json.load(open(os.path.join(PIBO, 'play', 'content.json'), encoding='utf-8'))['drive']
+        src = open(os.path.join(PIBO, 'chat', 'tools.py'), encoding='utf-8').read()   # 색 값의 기준(대화 모델의 불빛 색)
+        tools = [tuple(int(v) for v in re.search(f'"{k}": \\((\\d+), (\\d+), (\\d+)\\)', src).groups()) for k in ('빨강', '주황', '노랑', '초록', '파랑', '보라', '하양')]
+        if [tuple(x['rgb']) for x in d['eye']] != tools:
+          bad.append(('색 순서', [x['rgb'] for x in d['eye']]))
+        n0 = len(a.log())
+        for x in d['eye']:
+          if a.post('/api/drive/look', {'what': 'eye', 'id': x['id']})[0] != 200:
+            bad.append(x['id'])
+        for x in d['face']:
+          if a.post('/api/drive/look', {'what': 'face', 'id': x['id']})[0] != 200:
+            bad.append(x['id'])
+          st, png = a.get('/api/drive/face.png?id=' + x['id'], raw=True)
+          im = np.array(Image.open(io.BytesIO(png)).convert('L'))
+          if im.shape != (64, 128) or not 50 < (im > 128).sum() < 6000:
+            bad.append(('그림', x['id'], im.shape))
+        lg = a.log()[n0:]
+        if [tuple(e[1]) for e in lg if e[0] == 'colour'] != tools:
+          bad.append(('눈', lg))
+        if [e[1] for e in lg if e[0] == 'screen_card'] != [x['id'] for x in d['face']]:
+          bad.append(('화면', lg))
+        a.post('/api/drive', {'id': 'greeting'})
+        time.sleep(0.2)
+        a.post('/api/drive/look', {'what': 'eye', 'id': 'red'})
+        st = a.get('/api/drive')[1]
+        if not st['running'] or st['eye'] != 'red' or st['face'] != d['face'][-1]['id']:
+          bad.append(('동작 중', st))
+        wait_idle(a, 6)
+        n1 = len(a.log())
+        a.post('/api/drive/look', {'what': 'face', 'id': 'off'})
+        a.post('/api/drive/look', {'what': 'face', 'id': 'smile'})
+        a.post('/api/drive/leave')
+        lg = [tuple(tuple(v) if isinstance(v, list) else v for v in e[:2]) for e in a.log()[n1:]]
+        if ('screen_card', 'clear') not in lg or ('colour', (0, 0, 0)) not in lg or not any(e[0] == 'network' for e in lg):
+          bad.append(('나가기', lg))
+        st = a.get('/api/drive')[1]
+        if st['eye'] or st['face']:
+          bad.append(('나간 뒤', st))
+        for body in ({}, {'what': 'led', 'id': 'red'}, {'what': 'eye', 'id': 'pink'}, {'what': 'face'}):
+          if a.post('/api/drive/look', body)[0] != 400:
+            bad.append(('400', body))
+        if B.post('/api/drive/look', {'what': 'eye', 'id': 'red'})[0] != 400:
+          bad.append('pibrain')
+      finally:
+        s.stop()
+        servers.remove(s)
+      return not bad, f'눈 7색(다른 앱과 같은 색·순서) · 표정 4개 그림 · 동작 안 끊김 · 나가면 끔 · 잘못된 값 400 · 틀림 {bad}'
+    check('조종하기 눈·화면', c_drive_look)
 
     def c_drive_bad():
       bad = []

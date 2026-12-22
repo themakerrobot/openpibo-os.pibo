@@ -437,7 +437,18 @@ def s10(repos):
       bad.append(f'{name}/openpibo/speech.py: 감정 모델 시스템 글이 chat/model.py SYSTEM·SYSTEM_EN 과 다르다(학습 글과 같아야)')
     if tuple(m['LABELS']) != tuple(s.get('EMOTIONS', ())):
       bad.append(f'{name}/openpibo/speech.py: EMOTIONS 가 chat/model.py 감정 목록과 다르다')
-  report('S10', 'CLAUDE.md 규칙(옛 서버·유닛·keepalive·서버 한글·앱 안 소리 크기·확인창·언어 쿠키·감정 모델 글)', bad)
+  # 빠른 색 한 벌(261222) — 어느 화면이든 빨강·주황·노랑·초록·파랑·보라·하양 순서, 값은 chat/tools.py COLORS(대화 모델의 불빛 색)
+  for name, repo in repos:
+    src = open(os.path.join(repo, 'chat', 'tools.py'), encoding='utf-8').read()
+    want = [re.search(f'"{k}": \\(([^)]+)\\)', src).group(1).replace(' ', '') for k in ('빨강', '주황', '노랑', '초록', '파랑', '보라', '하양')]
+    html = open(os.path.join(repo, 'tools', 'templates', 'index.html'), encoding='utf-8').read()
+    got = re.findall(r'class="(?:ld-sw|swatch)"[^>]*data-rgb="([^"]+)"', html)
+    if got != want:
+      bad.append(f'{name}/tools: 빠른 색 {got} ≠ {want}')
+    eye = json.load(open(os.path.join(repo, 'play', 'content.json'), encoding='utf-8'))['drive']['eye']
+    if [','.join(map(str, x['rgb'])) for x in eye] != want:
+      bad.append(f'{name}/play: 조종하기 눈 색이 다르다')
+  report('S10', 'CLAUDE.md 규칙(옛 서버·유닛·keepalive·서버 한글·앱 안 소리 크기·확인창·언어 쿠키·감정 모델 글·빠른 색 한 벌)', bad)
 
 
 # ── S12 docstring :param 이름 = 실제 인자 ────────────────────────────────
