@@ -48,6 +48,14 @@ const since = () => fs.readFileSync(CALLS, 'utf8').split('--mark--').pop();
   await home();
   const openSet = async () => { await p.click('.home-app[data-app="settings"]'); await p.waitForSelector('#set_vol', { timeout: 5000 }); await sleep(300); };
   await openSet();
+  // 설정 창은 내리지 않고 [전원 끄기]까지 보여야 한다(261222 — 한 줄로 길어 숨어 있었다)
+  const vp0 = p.viewportSize();
+  for (const w of [1366, 1024]) {
+    await p.setViewportSize({ width: w, height: 768 }); await sleep(200);
+    const m = await p.evaluate(() => { const x = document.querySelector('.home-modal__box'); return [x.scrollHeight - x.clientHeight, Math.round(document.getElementById('set_power').getBoundingClientRect().bottom), innerHeight]; });
+    ck(`settings-no-scroll-${w}`, m[0] <= 1 && m[1] < m[2], m.join(','));
+  }
+  if (vp0) await p.setViewportSize(vp0);
   for (const th of ['light', 'dark', 'soft']) {
     await p.click(`[data-theme-pick="${th}"]`); await sleep(200);
     const r = await p.evaluate(() => [document.documentElement.getAttribute('data-theme'), document.cookie]);

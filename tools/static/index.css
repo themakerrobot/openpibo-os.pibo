@@ -160,13 +160,13 @@ input {
 /* 링크 스타일 */
 a:link,
 a:visited {
-  color: #0896d9;
+  color: var(--v2-accent-ink);   /* 다른 앱과 같은 남색(261222) — 하늘색은 흰 바탕에서 3.3:1 */
   text-decoration: none;
 }
 
 a:hover,
 a:focus {
-  color: #0896d9;
+  color: var(--v2-accent-ink);
   cursor: pointer;
 }
 

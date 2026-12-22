@@ -31,6 +31,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await mode('block'); v = await vis(); ck('mode-block', v[1] !== 'none' && v[0] === 'none', v.join(','));
   // 쉬움·전체
   const cats = () => p.evaluate(() => Blockly.getMainWorkspace().getToolbox().getToolboxItems().length);
+  // 파일이 없으면 카드 뒤 [클릭했을 때] 블록을 숨기고, 블록을 쌓으면 바로 보인다(261222)
+  const canvas = () => p.evaluate(() => [document.getElementById('v2_start').hidden, Blockly.getMainWorkspace().getAllBlocks(false).length, getComputedStyle(document.querySelector('#blocklyDiv .blocklySvg > .blocklyWorkspace > .blocklyBlockCanvas')).visibility]);
+  const c0 = await canvas();
+  if (!c0[0]) {
+    ck('start-hides-flag', c0[1] <= 1 && c0[2] === 'hidden', c0.join(','));
+    await p.evaluate(() => { const b = Blockly.getMainWorkspace().newBlock('controls_whileUntil'); b.initSvg(); b.render(); window.__tmpb = b; }); await sleep(300);
+    const c1 = await canvas(); ck('start-shows-stacked', c1[2] === 'visible', c1.join(','));
+    await p.evaluate(() => window.__tmpb.dispose()); await sleep(300); await closeAlert();
+  } else ck('start-hides-flag', false, '파일이 열려 있어 못 봄');
   await p.click('#level_seg [data-level="all"]'); await sleep(600); const nAll = await cats();
   await p.click('#level_seg [data-level="easy"]'); await sleep(600); const nEasy = await cats();
   ck('level-easy-all', nAll > nEasy && (await p.evaluate(() => PiboLevel.get())) === 'easy' && (await p.evaluate(() => localStorage.getItem('pibo_block_level'))) === 'easy', `all=${nAll} easy=${nEasy}`);

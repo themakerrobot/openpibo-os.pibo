@@ -126,6 +126,11 @@ async function ui(br) {
       await pg.locator('#pal_tabs .kids-ptab').nth(i).click();
       const cls = await pg.locator('#pal_tabs .kids-ptab').nth(i).getAttribute('class');
       const k = (cls.match(/k-(\w+)/) || [])[1]; tabsSeen.push(k);
+      // 카드 이름이 잘리지 않고, 자리가 남으면 크게(261222)
+      const fit = await pg.evaluate(() => { const q = document.getElementById('palette'); const cut = [...q.querySelectorAll('.kcard__t')].filter((t) => t.scrollHeight > t.clientHeight + 2 || t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent);
+        return { cut, n: q.querySelectorAll('.kcard').length, big: /is-(lg|md)/.test(q.className), wide: innerWidth >= 901 && innerHeight >= 740 }; });
+      if (fit.cut.length) throw new Error('카드 이름 잘림 ' + k + ': ' + fit.cut.join(', '));
+      if (fit.wide && fit.n && fit.n <= 10 && !fit.big) throw new Error('자리가 남는데 카드가 작음 ' + k);
       if (k === 'sense' || k === 'if' || k === 'trick' || k === 'mymotion' && device !== 'pibo') continue;
       const cards = pg.locator('#palette .kcard:not([disabled])');
       if (!(await cards.count())) { if (k !== 'mymotion' && k !== 'trick') throw new Error('빈 탭 ' + k); continue; }

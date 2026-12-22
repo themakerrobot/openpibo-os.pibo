@@ -347,6 +347,12 @@ def s9(repos):
     out = (r.stdout + r.stderr).strip()
     if r.returncode:
       bad.append(f'{name}: update_po.py --check — {out.splitlines()[-1] if out else r.returncode}')
+    # 사용법 글은 짧은 문단·표로(261222 — 한 줄에 1,280자가 이어져 있었다)
+    for d in ('source', 'source_en'):
+      f = os.path.join(repo, 'docs', d, 'notes/piboMaker.md')
+      for i, l in enumerate(open(f, encoding='utf-8'), 1):
+        if len(l) > 420:
+          bad.append(f'{name}: docs/{d}/notes/piboMaker.md:{i} 한 줄이 {len(l)}자 — 문단을 나누거나 목록·표로(420자까지)')
   report('S9', '도움말 빌드·영문 번역(.po)', bad)
 
 
