@@ -388,10 +388,10 @@ class Pibo:
         raise
       return self.stt_state
 
-  def stt(self, timeout):
+  def stt(self, timeout, filename=None):
     """마이크로 듣고 글자로 바꾼다. 말이 끝나면(0.8초 조용) 멈추고, 최대 timeout 초. 말이 없으면 빈 글자"""
     self.stt_warm()
-    return self.stt_obj.listen(timeout=timeout)
+    return self.stt_obj.listen(timeout=timeout, filename=filename)
 
   ## motion
   def make_raw(self):

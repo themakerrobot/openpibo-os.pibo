@@ -438,7 +438,7 @@ def _pibo_server(s):
   states = [e[2] for e in c.since(i, 'stt_state')]
   ck(f'{P}-56', r == {'ok': True, 'text': '안녕하세요 파이보'} and states == ['loading', 'listening'], f'[말해 보기] 처음 → loading·listening·결과 {states} {r}')
   m = s.mark(); i = c.n(); c.emit('stt', {'time': 10}); r = c.wait('stt_result', since=i, timeout=8)
-  ck(f'{P}-57', r and r['ok'] and [e[2] for e in c.since(i, 'stt_state')] == ['listening'] and s.calls('SpeechToText.listen', m) == [{'timeout': 10, 'filename': None, 'end_silence': 0.8}],
+  ck(f'{P}-57', r and r['ok'] and [e[2] for e in c.since(i, 'stt_state')] == ['listening'] and s.calls('SpeechToText.listen', m) == [{'timeout': 10, 'filename': '/home/pi/.tmp_stt.wav', 'end_silence': 0.8}],
      '두 번째는 모델을 다시 안 올림 · listen(timeout=10)')
   s.set(listen_fail=True)
   i = c.n(); c.emit('stt', {'time': 10}); r = c.wait('stt_result', since=i, timeout=8)
@@ -692,7 +692,7 @@ def _pibrain_server(s):
   r1 = get(s, '/stt_warm'); r2 = get(s, '/stt?sec=10'); r3 = get(s, '/mic_info')
   m = s.mark(); get(s, '/stt?sec=99')
   ck(f'{B}-26', r1 == {'ok': True} and r2 == {'ok': True, 'text': 'hello pibrain'} and r3['stt_ready'] is True
-     and s.calls('SpeechToText.listen', m) == [{'timeout': 30, 'filename': None, 'end_silence': 0.8}], f'받아쓰기 {r2} · 99초 → 30')
+     and s.calls('SpeechToText.listen', m) == [{'timeout': 30, 'filename': '/home/pi/.tmp_stt.wav', 'end_silence': 0.8}], f'받아쓰기 {r2} · 99초 → 30')
   s.set(listen_sec=1.2, rec_speed=0.4)
   import concurrent.futures as cf
   with cf.ThreadPoolExecutor(2) as ex:

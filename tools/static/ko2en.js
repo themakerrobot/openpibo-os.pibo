@@ -286,6 +286,11 @@ const translations = {
   ol_reset_done:  { ko: "IP 화면으로 되돌렸어요", en: "Back to the IP screen" },
   dev_fail:       { ko: "로봇에 보내지 못했어요.", en: "Could not send to the robot." },
   dev_wait:       { ko: "로봇이 아직 준비 중이라 보내지 못했어요. 잠시 뒤 다시 해 보세요.", en: "The robot is still getting ready. Try again in a moment." },
+  vol_default:     { ko: "기본 소리 크기", en: "default volume" },
+  dev_st_loading:  { ko: "준비 중", en: "loading" },
+  dev_st_ready:    { ko: "준비됨", en: "ready" },
+  dev_st_listening:{ ko: "듣는 중", en: "listening" },
+  dev_st_error:    { ko: "오류", en: "error" },
 };
 
 // 키 → 현재 언어 문자열. 모르는 키(일반 문자열)는 그대로 반환.

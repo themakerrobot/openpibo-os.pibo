@@ -142,3 +142,4 @@ chat/emotion_chat.py
 chat/lines.py
 chat/lines_en.py
 chat/model.py
+openpibo/modules/wavebars.py
