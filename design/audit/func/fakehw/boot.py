@@ -29,6 +29,9 @@ def fake(name, path, real_methods=()):
   setattr(sys.modules[parent], leaf, m)
   return m
 import openpibo.modules
+if a.app == 'lib':                       # 라이브러리 함수를 직접 부르는 검사 — 가짜로 바꾸지 않은 실제 openpibo
+  import runpy
+  sys.exit(runpy.run_path(os.path.join(HERE, '..', 'lib_run.py'), run_name='__main__') and 0)
 fake('modules.usbcam', 'modules/usbcam.py')
 fake('vision_detect', 'vision_detect.py')
 fake('vision_face', 'vision_face.py', real_methods={'Face.init_db', 'Face.train_face', 'Face.delete_face', 'Face.recognize',
@@ -50,6 +53,16 @@ os.chdir(os.path.join(repo, a.app))
 sys.path.insert(0, os.path.join(repo, a.app))
 sys.argv = ['run_tools.py']
 log('boot', repo=repo, app=a.app, port=a.port)
-mod = importlib.import_module('run_tools' if a.app == 'tools' else 'run_' + a.app)
+if a.app == 'test':                      # H/W 검수(test/test.py) — 표준 라이브러리에도 test 가 있어 파일로 읽는다
+  import importlib.util
+  spec = importlib.util.spec_from_file_location('hwtest_server', os.path.join(repo, 'test', 'test.py'))
+  mod = importlib.util.module_from_spec(spec); sys.modules['hwtest_server'] = mod
+  spec.loader.exec_module(mod)
+  if os.environ.get('FAKEHW_MCU_PORT') and hasattr(mod.device_obj, 'port'):
+    mod.device_obj.port = int(os.environ['FAKEHW_MCU_PORT'])   # 부팅 서비스(8080) 대신 FakeMCU
+  if os.environ.get('FAKEHW_IDLE'):       # 유휴 종료를 2분 기다리지 않게
+    mod.IDLE_TIMEOUT, mod.HEARTBEAT_CHECK = float(os.environ['FAKEHW_IDLE']), 0.5
+else:
+  mod = importlib.import_module('run_tools' if a.app == 'tools' else 'run_' + a.app)
 import uvicorn
 uvicorn.run(mod.app, host='0.0.0.0', port=a.port, access_log=False, log_level='warning')

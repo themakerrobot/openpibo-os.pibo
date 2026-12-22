@@ -47,11 +47,18 @@ def load_motions():
 def save_motions(j):
   """내 동작 파일을 통째로 안전하게 쓴다 — 임시 파일에 다 쓴 뒤 바꿔 끼운다(쓰는 중 꺼져도 예전 파일이 남는다)"""
   tmp = MYMOTION + '.tmp'
-  with open(tmp, 'w') as f:
-    json.dump(j, f)
-    f.flush()
-    os.fsync(f.fileno())
-  os.replace(tmp, MYMOTION)
+  try:
+    with open(tmp, 'w') as f:
+      json.dump(j, f)
+      f.flush()
+      os.fsync(f.fileno())
+    os.replace(tmp, MYMOTION)
+  except OSError:                 # 저장 공간이 꽉 참 등 — 쓰다 만 것만 지우고 알린다(261222)
+    try:
+      os.remove(tmp)
+    except OSError:
+      pass
+    raise
   try:
     shutil.chown(MYMOTION, 'pi', 'pi')
   except (OSError, LookupError):
@@ -447,8 +454,11 @@ class Pibo:
     self.mot.stop()
 
   def add_motion(self, name):
-    self.motion_j[name] = self.make_raw()
-    save_motions(self.motion_j)
+    # 파일에 쓴 뒤에 목록을 바꾼다(261222) — 못 썼는데 목록에만 보이면 껐다 켤 때 말없이 사라진다
+    j = dict(self.motion_j)
+    j[name] = self.make_raw()
+    save_motions(j)
+    self.motion_j = j
     return self.motion_j
 
   def load_motion(self, name):
@@ -469,12 +479,12 @@ class Pibo:
     return self.motion_p
 
   def delete_motion(self, name):
-    if name in self.motion_j:
-      del self.motion_j[name]
-    save_motions(self.motion_j)
+    j = {k: v for k, v in self.motion_j.items() if k != name}
+    save_motions(j)
+    self.motion_j = j
     return self.motion_j
 
   def reset_motion(self):
+    save_motions({})
     self.motion_j = {}
-    save_motions(self.motion_j)
     return self.motion_j

@@ -28,6 +28,8 @@ if name in ('sudo', 'pkill'):            # sudo pkill play → 가짜 play 들�
     with open(KILL, 'w') as f:
       f.write(str(time.time()))
   sys.exit(0)
+if name == 'vcgencmd':
+  print('total_mem=2048'); sys.exit(0)
 if name == 'arecord':
   if ctl('mic_missing'):
     sys.exit(1)

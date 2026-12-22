@@ -142,6 +142,7 @@ const translations = {
   // 261028 — 말투 정리 때 더한 키
   confirm_clear_frames: { ko: "표를 비울까요?", en: "Clear the table?" },
   tts_err_voice:      { ko: "쓸 수 없는 목소리예요.", en: "This voice is not available." },
+  motion_save_fail: { ko: "저장 공간이 꽉 차서 저장하지 못했어요. 코딩의 파일 목록에서 안 쓰는 파일을 지워 주세요.", en: "Could not save. The storage is full. Delete files you don't need in the Coding app." },
   motion_export_none: { ko: "저장된 동작이 없어요.", en: "There are no saved motions." },
   motion_not_found:   { ko: "고른 동작이 없어요. 이름을 확인해 주세요.", en: "That motion does not exist. Check the name." },
   camera_not_ready:   { ko: "카메라가 아직 준비되지 않았어요.", en: "The camera is not ready yet." },

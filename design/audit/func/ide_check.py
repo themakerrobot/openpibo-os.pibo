@@ -196,6 +196,12 @@ def check(repo, port):
     # 끊긴 사이에 끝난 실행 → run_state
     c.clear(); c.emit('execute', {'codetype': 'python', 'codepath': '/home/pi/code/slow.py', 'codetext': 'import time\ntime.sleep(2)\n'})
     c.close(); time.sleep(4); c = Cli(base); c.emit('run_state'); ck('run-state-after-reconnect', c.upd('exit', 3) is not None)
+    from edge_check import fuzz
+    keep = [f for f in ('/home/pi/.pibo_style', '/home/pi/.pibo_volume', '/home/pi/.pibo_voice') if not os.path.exists(f)]
+    n, bad = fuzz(base, skip=('/tools', '/classifier', '/llm', '/hwtest', '/cards', '/play', '/kids'), okay=())
+    ck('fuzz', not bad and requests.get(base + '/', timeout=8).status_code == 200, f'엉뚱한 요청 {n}개 → 서버 오류 {list(bad.items())[:3] or 0}')
+    for f in keep:                           # 엉뚱한 값이 설정으로 저장됐을 수 있다(0 은 맞는 소리 크기) — 뒤 검사가 처음 값을 본다
+      if os.path.exists(f): os.remove(f)
     # 준비 중 [정지] — FAKE_STOP_SEC 3 으로 다시 띄운다
     F.stop(p); p = F.start(repo, port, extra_env={'FAKE_STOP_SEC': '3'}); c = Cli(base)
     c.clear(); c.emit('execute', {'codetype': 'python', 'codepath': '/home/pi/code/mark.py', 'codetext': 'open("/home/pi/code/ran.txt","w").write("x")\n'})
@@ -325,6 +331,16 @@ def check(repo, port):
     t = app('/hwtest?enable=off'); ck('hwtest-off', 'pkill -f /home/pi/openpibo-os/test/test.py' in t)
     t = app('/llm?enable=off', 2.5); ck('llm-off', 'pkill -f /home/pi/openpibo-os/chat/run_chat.py' in t and 'systemctl stop llama-server@*' in t)
     # 코드 실행이 앱을 끄는가
+    # 두 기기가 같은 때 서로 다른 앱을 켬(261222) — 끄기를 기다리는 사이에 끼어들어 둘 다 떴다. 이제 하나만 남는다
+    def alive_apps():
+      out = subprocess.run(['pgrep', '-af', '/home/pi/openpibo-os/(chat|cards|play|test)/'], stdout=subprocess.PIPE, text=True).stdout
+      return sorted({m for l in out.split('\n') if 'pkill' not in l and 'pgrep' not in l for m in re.findall(r'(run_\w+|test/test)\.py', l)})
+    worst = []
+    for pair in (('cards', 'llm'), ('play', 'hwtest'), ('llm', 'play'), ('hwtest', 'cards')):
+      ts = [threading.Thread(target=lambda a=a: requests.get(f'{base}/{a}?enable=on', timeout=40)) for a in pair * 2]
+      [t.start() for t in ts]; [t.join() for t in ts]; time.sleep(0.8)
+      worst.append(alive_apps())
+    ck('switch-race', all(len(w) == 1 for w in worst), f'같은 때 두 앱을 켜도 하나만 {worst}')
     app('/cards?enable=on'); open(p.calls, 'a').write('--mark--\n')
     run('print(1)\n'); t = calls().split('--mark--')[-1]
     ck('run-stops-apps', all(x in t for x in ('systemctl stop tools.service classify.service llama-server@*', 'pkill -f /home/pi/openpibo-os/cards/run_cards.py')), t.replace('\n', ' | ')[:300])

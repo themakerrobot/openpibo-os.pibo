@@ -156,8 +156,13 @@ async def import_motion(data:UploadFile = File(...)):
     return JSONResponse(content={'result':'motion_file_invalid'}, status_code=400)
 
   from lib import save_motions
-  pibo.motion_j.update(content)
-  save_motions(pibo.motion_j)
+  content = dict(pibo.motion_j, **content)
+  try:
+    save_motions(content)
+  except OSError as ex:
+    logging.error(f'[import_motion] Error: {ex}')
+    return JSONResponse(content={'result':'motion_save_fail'}, status_code=507)
+  pibo.motion_j = content
 
   try:
     await emit('disp_motion', {'record':pibo.motion_j})
@@ -500,13 +505,22 @@ async def stop_frame(sid, d=None):
     return
   pibo.stop_frame()
 
+# 내 동작을 파일에 못 썼을 때(저장 공간이 꽉 참, 261222) — 목록은 예전 그대로이고 누른 화면에만 알린다
+async def motion_save_fail(sid, ex):
+  logging.error(f'[save_motions] Error: {ex}')
+  await app.sio.emit('disp_motion', {'record': pibo.motion_j, 'error': 'motion_save_fail'}, to=sid)
+
 @app.sio.on('add_motion')
 async def add_motion(sid, d=None):
   if pibo is None:
     return
   if not isinstance(d, str) or d.strip() == '':
     return
-  res = pibo.add_motion(d)
+  try:
+    res = pibo.add_motion(d)
+  except OSError as ex:
+    await motion_save_fail(sid, ex)
+    return
   await emit('disp_motion', {'record':res})
 
 @app.sio.on('load_motion')
@@ -520,14 +534,22 @@ async def load_motion(sid, d=None):
 async def delete_motion(sid, d=None):
   if pibo is None:
     return
-  res = pibo.delete_motion(str(d))
+  try:
+    res = pibo.delete_motion(str(d))
+  except OSError as ex:
+    await motion_save_fail(sid, ex)
+    return
   await emit('disp_motion', {'record':res})
 
 @app.sio.on('reset_motion')
 async def reset_motion(sid, d=None):
   if pibo is None:
     return
-  res = pibo.reset_motion()
+  try:
+    res = pibo.reset_motion()
+  except OSError as ex:
+    await motion_save_fail(sid, ex)
+    return
   await emit('disp_motion', {'record':res})
 
 @app.sio.on('vision_sleep')

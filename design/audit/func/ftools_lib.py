@@ -38,7 +38,7 @@ def finish():
 class Srv:
   """가짜 장치로 띄운 도구 서버 하나"""
 
-  def __init__(self, repo, port, env=None, prepare=None, ctl=None, app='tools'):
+  def __init__(self, repo, port, env=None, prepare=None, ctl=None, app='tools', binds=None):
     self.repo, self.port, self.app = os.path.abspath(repo), port, app
     self.w = tempfile.mkdtemp(prefix=f'ftools_{port}_')
     self.root = os.path.join(self.w, 'homeroot')          # 서버 안에서 /home 이 되는 폴더(pi = 가짜 홈, user = 리포가 있는 진짜 /home/user)
@@ -56,6 +56,7 @@ class Srv:
     self.env = dict(os.environ, FAKEHW_LOG=self.logf, FAKEHW_CTL=self.ctlf, FAKEHW_DIR=self.w, FAKEHW_PIBO=PIBO,
                     PIBO_IDE_PORT='19399', PYTHONDONTWRITEBYTECODE='1', PYTHONUNBUFFERED='1')
     self.env.update(env or {})
+    self.binds = dict(binds or {})      # {진짜 경로: 대신 보일 파일} — 서버 안에서만(예: /dev/ttyS0)
     self.proc = None
 
   def _write_ctl(self):
@@ -75,6 +76,7 @@ class Srv:
     homes = ' && '.join(f'mkdir -p {self.root}/{d} && mount --rbind /home/{d} {self.root}/{d}'
                         for d in sorted(os.listdir('/home')) if d != 'pi' and os.path.isdir(f'/home/{d}') and not os.path.islink(f'/home/{d}'))
     cmd = (f'{homes + " && " if homes else ""}mount --rbind {self.root} /home && '
+           + ''.join(f'mount --bind {v} {k} && ' for k, v in self.binds.items()) +
            f'exec {PY} {boot} --repo {self.repo} --app {self.app} --port {self.port}')
     self.proc = subprocess.Popen(['unshare', '-m', '--propagation', 'private', 'sh', '-c', cmd], env=self.env,
                                  stdout=open(self.outf, 'w'), stderr=subprocess.STDOUT, start_new_session=True)
