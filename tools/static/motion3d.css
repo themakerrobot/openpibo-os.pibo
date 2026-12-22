@@ -19,7 +19,7 @@ body.pb-v2 #article_motion .m3side[style*="grid-column: 3"] { text-align: right;
 /* 3D 칸: 고개 줄 아래 세 칸 전체 */
 body.pb-v2 #article_motion .m3stage {
   grid-column: 1 / 4; grid-row: 2 / 7; align-self: stretch; position: relative; z-index: 0;
-  min-height: 0; border-radius: 10px; background: var(--v2-sunken, #f3f4f6); overflow: hidden;
+  min-height: 0; border-radius: 10px; background: transparent; overflow: hidden;   /* 왼쪽 카드 전체가 로봇 자리(하늘색)다 — index.css */
 }
 body.pb-v2 #article_motion .m3stage > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 body.pb-v2 #article_motion .m3stage__msg {
@@ -43,14 +43,14 @@ body.pb-v2 #article_motion .m3views > button:hover { background: var(--v2-hover)
 body.pb-v2 #article_motion .m3card {
   position: relative; z-index: 1; align-self: center; min-width: 0;
   display: flex; flex-direction: column; gap: 6px; padding: 7px 8px; border-radius: 10px;
-  border: 1px solid rgba(17, 24, 39, .08); background: rgba(255, 255, 255, .72); box-shadow: 0 1px 3px rgba(16, 24, 40, .08);
+  border: 1px solid transparent; background: rgba(253, 253, 254, .86);
 }
 body.pb-v2 #article_motion .mbody.m3 > .m3card[style*="grid-column: 1"] { margin-left: 10px; }
 body.pb-v2 #article_motion .mbody.m3 > .m3card[style*="grid-column: 3"] { margin-right: 10px; }
 body.pb-v2 #article_motion .m3head .m3card { background: var(--v2-raise); border-color: var(--v2-line); }
 body.pb-v2 #article_motion .m3card__top { display: flex; align-items: center; gap: 6px; min-width: 0; }
 body.pb-v2 #article_motion .m3card__top > b {
-  flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--v2-accent); color: var(--v2-on-accent, #fff);
+  flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--v2-dark); color: var(--v2-on-dark, #fff);
   font: 700 12px/22px var(--font-ui); text-align: center;
 }
 body.pb-v2 #article_motion .m3card__name {
@@ -70,9 +70,9 @@ body.pb-v2 #article_motion .m3card__val > input:focus { outline: none; }
 body.pb-v2 #article_motion .m3card__val > i { font: 600 12px var(--font-ui); font-style: normal; color: var(--v2-ink-3); margin-left: 1px; }
 body.pb-v2 #article_motion .m3card__ex { display: none; }
 body.pb-v2 #article_motion .m3card[aria-current="true"] {
-  border: 2px solid var(--v2-accent); background: rgba(232, 242, 248, .94); padding: 6px 7px;
+  border: 2px solid var(--v2-accent); background: #fdfdfe; padding: 6px 7px;
 }
-body.pb-v2 #article_motion .m3card[aria-current="true"] .m3card__val { border-color: var(--v2-accent); box-shadow: 0 0 0 3px rgba(31, 95, 122, .15); }
+body.pb-v2 #article_motion .m3card[aria-current="true"] .m3card__val { border-color: var(--v2-accent); box-shadow: 0 0 0 3px var(--v2-ring-soft); }
 body.pb-v2 #article_motion .m3card[aria-current="true"] .m3card__ex { display: block; }
 body.pb-v2 #article_motion .m3card .mslide {
   position: static; transform: none; width: auto; height: auto; padding: 0; margin: 2px 0 0; border: 0; background: none; box-shadow: none;
@@ -84,8 +84,8 @@ body.pb-v2 #article_motion .m3card__ticks {
 body.pb-v2 #article_motion .m3card.is-clamped { animation: pb-clamp .6s ease; }
 
 /* 어둡게 */
-html[data-theme="dark"] body.pb-v2 #article_motion .m3card { background: rgba(36, 33, 28, .78); border-color: rgba(255, 255, 255, .08); }
-html[data-theme="dark"] body.pb-v2 #article_motion .m3card[aria-current="true"] { background: rgba(31, 44, 77, .94); }
+html[data-theme="dark"] body.pb-v2 #article_motion .m3card { background: rgba(27, 31, 38, .82); border-color: rgba(255, 255, 255, .08); }
+html[data-theme="dark"] body.pb-v2 #article_motion .m3card[aria-current="true"] { background: rgba(27, 31, 38, .96); }
 html[data-theme="dark"] body.pb-v2 #article_motion .m3card__val { background: rgba(0, 0, 0, .25); }
 html[data-theme="dark"] body.pb-v2 #article_motion .m3head .m3card { background: var(--v2-raise); }
 

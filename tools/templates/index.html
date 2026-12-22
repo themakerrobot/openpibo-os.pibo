@@ -11,11 +11,11 @@
 
     <!-- <link rel="manifest" href="../static/manifest.json" /> -->
     <link rel="stylesheet" href="../static/all.min.css?ver=240110v1" type="text/css" />
-    <link rel="stylesheet" href="../static/index.css?ver=261222v4" />
-  <link rel="stylesheet" href="../static/pibo-ui.css?ver=261222v6" />
+    <link rel="stylesheet" href="../static/index.css?ver=261222v7" />
+  <link rel="stylesheet" href="../static/pibo-ui.css?ver=261222v7" />
     <link rel="stylesheet" href="../static/simulator.css?ver=261124v1" />
-    <link rel="stylesheet" href="../static/motion3d.css?ver=261222v1" />
-    <link rel="shortcut icon" href="../static/icon.png?ver=261222v6" type="image/png" />
+    <link rel="stylesheet" href="../static/motion3d.css?ver=261222v7" />
+    <link rel="shortcut icon" href="../static/icon.png?ver=261222v7" type="image/png" />
 
     <script src="../static/jquery-3.7.1.min.js"></script>
     <script src="../static/socket.io.min.js?ver=240110v1"></script>
@@ -584,16 +584,16 @@
                 <h3 class="mark" data-key="listen_title"></h3>
               </div>
               <!-- 음성 인식(261027): 말이 끝나면 저절로 멈추고 글자로 보여 준다. 글자는 왼쪽 [말하기] 칸에 넣을 수 있다 -->
-              <div class="s-rec-sub s-rec-sub--first pb-label" data-key="stt_title"></div>
               <div class="speech-input-group stt-row">
                 <button id="stt_bt">
-                  <i class="fa-solid fa-ear-listen"></i>
-                  <span data-key="stt_listen"></span>
+                  <i class="fa-solid fa-microphone"></i>
+                  <span><b data-key="stt_listen"></b><small data-key="stt_tip"></small></span>
                 </button>
                 <span class="s-status" id="stt_status"></span>
               </div>
               <div class="stt-result" id="stt_result" data-empty><span data-key="stt_result_ph"></span></div>
-              <div class="speech-input-group stt-row">
+              <div class="speech-input-group stt-row s-rec__robot">
+                <span id="s_robot_art" aria-hidden="true"></span>
                 <button id="stt_to_tts_bt" disabled>
                   <i class="fa-solid fa-arrow-left"></i>
                   <span data-key="stt_to_tts"></span>
@@ -717,11 +717,12 @@
       </div>
     </main>
   </body>
-  <script src="../static/ko2en.js?ver=261222v2"></script>
-  <script src="../static/pibo-ui.js?ver=261222v2"></script>
+  <script src="../static/ko2en.js?ver=261222v7"></script>
+  <script src="../static/pibo-ui.js?ver=261222v7"></script>
   <script src="../static/vendor/three-pibo.min.js?ver=r160b"></script>
   <script src="../static/motion3d.js?ver=261204v1"></script>
-  <script src="../static/index.js?ver=261222v3"></script>
+  <script src="../static/pibo-art.js?ver=261222v7"></script>
+  <script src="../static/index.js?ver=261222v7"></script>
   <script src="../static/devpanel.js?ver=261222v1"></script>
   <script>/* [동작] 표가 비면 안내를 보인다(pibo-ui.css 의 .motion-table-wrap[data-empty]). :has() 를 안 쓰려고 tbody 를 지켜본다 */
   (function () { var tb = document.querySelector('#motor_table > tbody'), wrap = tb && tb.closest('.motion-table-wrap');

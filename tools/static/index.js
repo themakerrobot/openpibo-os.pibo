@@ -1303,6 +1303,7 @@ const getSpeech = (socket) => {
 
   // 목소리: v2 화면은 select 대신 타일(select 값은 그대로 맞춘다 — v1 은 select). PiBrain 도구와 같은 10가지 + espeak
   const voiceSel = document.querySelector("select[name=s_voice_type]");
+  if (window.PiboArt) document.getElementById("s_robot_art").innerHTML = PiboArt.svg("hello");   // 들은 말을 말풍선으로(261222)
   const voiceTiles = document.getElementById("s_voice_tiles");
   voiceSel.parentNode.appendChild(voiceTiles);   // [음성종류] 이름표 옆으로(select 자리)
   const showVoice = () => voiceTiles.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === voiceSel.value ? "true" : "false"));
@@ -1310,6 +1311,10 @@ const getSpeech = (socket) => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "s-voice"; b.dataset.v = o.value;
     const icon = o.value === "espeak" ? "robot" : (o.value[0] === "f" ? "person-dress" : "person");
+    if (o.value !== "espeak") {
+      b.dataset.n = o.value[1];
+      if (o.value[1] === "1") { const h = document.createElement("span"); h.className = "s-voice__h"; h.dataset.key = o.value[0] === "m" ? "voice_male" : "voice_female"; voiceTiles.appendChild(h); }   // 줄 이름
+    }
     b.innerHTML = `<i class="fa-solid fa-${icon}"></i><span data-key="${o.dataset.key}"></span>`;
     b.addEventListener("click", () => { voiceSel.value = o.value; showVoice(); });
     voiceTiles.appendChild(b);
