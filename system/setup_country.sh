@@ -75,7 +75,7 @@ if [ "$REGDOM" != "$CC" ]; then
 fi
 
 sudo timedatectl set-timezone "$TZNAME"
-sudo raspi-config nonint do_wifi_country "$REGDOM"
+sudo raspi-config nonint do_wifi_country "$REGDOM" || true   # 실패해도 아래에서 cmdline 을 직접 바로잡는다
 
 # raspi-config 는 cmdline.txt 의 cfg80211.ieee80211_regdom 값을 교체하지 못하고
 # 덧붙이는 경우가 있다. 재실행했더니 실제로 '=PHPH' 가 됐다(260910v4-ph 검증 중).
@@ -84,10 +84,14 @@ sudo raspi-config nonint do_wifi_country "$REGDOM"
 # cmdline.txt 는 반드시 한 줄이어야 하니 개행을 넣는 편집은 하지 않는다.
 CMDLINE=/boot/firmware/cmdline.txt
 [ -f "$CMDLINE" ] || CMDLINE=/boot/cmdline.txt
-if grep -q 'cfg80211\.ieee80211_regdom=' "$CMDLINE"; then
-  sudo sed -i "s/cfg80211\.ieee80211_regdom=[A-Za-z]*/cfg80211.ieee80211_regdom=$REGDOM/" "$CMDLINE"
-else
-  sudo sed -i "1 s/\$/ cfg80211.ieee80211_regdom=$REGDOM/" "$CMDLINE"
+# 있는 값을 '전부' 지우고 하나만 다시 붙인다 — 값만 바꾸면 두 번 들어 있을 때 뒤엣것이 남아 그쪽이 먹는다(261222, PiBrain 과 같게)
+sudo sed -i -E "s/ *cfg80211\.ieee80211_regdom=[A-Za-z]*//g" "$CMDLINE"
+sudo sed -i "1 s/\$/ cfg80211.ieee80211_regdom=$REGDOM/" "$CMDLINE"
+if [ "$(grep -o 'cfg80211\.ieee80211_regdom=[A-Za-z]*' "$CMDLINE" | wc -l)" != "1" ] \
+   || ! grep -q "cfg80211\.ieee80211_regdom=$REGDOM\( \|$\)" "$CMDLINE"; then
+  echo "!! $CMDLINE 정규화 실패. 아래 줄을 손으로 고칠 것 (파일은 반드시 한 줄)"
+  cat "$CMDLINE"
+  exit 1
 fi
 
 # 베이스 이미지에 남아있는 brcmfmac 국가코드 잔재를 제거한다.

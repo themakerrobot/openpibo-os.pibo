@@ -493,14 +493,17 @@ const SRC_NAME = { image: '이미지', hand: '손', face: '얼굴', pose: '포�
     await pg.click('#tabs button[data-tab="store"]');
     hits.length = 0;
     const pg2 = await ctx.newPage();
+    // 닫히는 순간의 요청은 가로채기(route)에서 가끔 사라진다(로봇에는 간다 — 진짜 80 서버로 24/24, 261222). 그래서 화면이 부른 것을 그 자리에서 적어 둔다
+    await pg2.addInitScript(() => { const f = window.fetch; window.fetch = function (u, o) { if (/enable=off/.test(String(u))) localStorage.setItem('__audit_off', JSON.stringify({ u: String(u), keepalive: !!(o && o.keepalive) })); return f.apply(this, arguments); }; });
     await pg2.goto(C.url, { waitUntil: 'load' });
     // 고정 0.5초 대신 화면이 다 뜰 때까지(사용권을 쥠 + 앱 모듈이 끝까지 돎) — 느린 때 앱의 beforeunload 가 아직 안 걸려 실패했다(261221)
     await pg2.waitForFunction(() => window.PiboUI && PiboUI.leaseOwn && PiboUI.leaseOwn() && document.querySelector('#tabs button[data-tab="store"]'), null, { timeout: 15000 }).catch(() => {});
     await pg2.waitForFunction(() => (document.getElementById('step_say') || {}).textContent, null, { timeout: 15000 }).catch(() => {});   // 앱 스크립트가 그리는 글 — 여기까지 돌았으면 beforeunload 도 걸려 있다
     await sleep(1500);
     await pg2.close({ runBeforeUnload: true });
-    for (let i = 0; i < 40 && !hits.some((u) => /enable=off/.test(u)); i++) await sleep(200);   // 여럿이 같이 돌면 탭이 닫히는 데 1초가 넘는다(261222)
-    rep(hits.some((u) => /\/classifier\?enable=off/.test(u)), '깨끗한 화면 탭 닫기 → /classifier?enable=off 보냄', JSON.stringify(hits));
+    let off = null;
+    for (let i = 0; i < 40 && !off; i++) { await sleep(200); off = await pg.evaluate(() => { const v = localStorage.getItem('__audit_off'); localStorage.removeItem('__audit_off'); return v && JSON.parse(v); }); }
+    rep(!!off && /\/classifier\?enable=off/.test(off.u) && off.keepalive, '깨끗한 화면 탭 닫기 → /classifier?enable=off 보냄(keepalive)', JSON.stringify(off));
     // 서버가 꺼지면 배너 → [다시 켜기] 는 페이지를 옮기지 않고(모은 예시 그대로) 서비스만 다시 켠다
     if (C.server) {
       await pg.click('#tabs button[data-tab="learn"]');

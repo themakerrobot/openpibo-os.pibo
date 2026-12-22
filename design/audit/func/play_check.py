@@ -655,6 +655,9 @@ console.log(JSON.stringify({ n: keys.size, miss, kit: kitKeys.length, kitMiss })
           if ['say', text] not in sl:
             bad.append((what, 'say', text, sl))
           faces = [e[1] for e in sl if e[0] == 'face']
+          # piBrain LCD 는 점수가 바뀌면 다시 그린다 — 누르기 직전에 그린 '누르기 전 얼굴' 한 번은 반응이 아니다(261222)
+          if dev == 'pibrain' and len(faces) > 1 and faces[0] == face_of(sub(r['before'])) != face_of(sub(r['after'])):
+            faces = faces[1:]
           if not faces or faces[0] != face_of(sub(r['after'])):
             bad.append((what, 'face log', faces))
           if dev == 'pibrain':
@@ -925,7 +928,7 @@ out = {}
 def says(a, b): return [e[1] for e in L[a:b] if e[0] == 'say']
 def moves(a, b): return [e[1] for e in L[a:b] if e[0] == 'motion']
 time.sleep(1.5); out['off'] = says(0, len(L))          # 키우기 꺼져 있으면 혼잣말 없음
-rp.pet_state.update(mode=True, face=rp.pet.face(), last_talk=time.time())
+rp.pet_state.update(mode=True, face=rp.pet.face(), last_talk=time.monotonic())
 a = len(L); time.sleep(0.6); out['early'] = says(a, len(L))   # IDLE_GAP 전에는 없음
 time.sleep(2.0); out['idle'] = says(a, len(L)); out['idle_mv'] = moves(a, len(L)); out['say_state'] = rp.pet_state['say']['key']
 with rp.pet_lock: rp.pet.hunger = 8

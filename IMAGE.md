@@ -270,8 +270,10 @@ sudo nmcli -f NAME,TYPE connection show
 sudo grep -h "^ssid=" /etc/NetworkManager/system-connections/*.nmconnection   # ssid=pibo 만
 
 # 기기별 상태
-sudo rm -rf /home/pi/code/* /home/pi/myimage/* /home/pi/myaudio/* /home/pi/mymodel/* 2>/dev/null
-sudo rm -f  /home/pi/mymotion.json /home/pi/custom_motion.json       # 검수 중 녹화한 모션
+sudo find /home/pi/code/ /home/pi/myimage/ /home/pi/myaudio/ /home/pi/mymodel/ -mindepth 1 -delete      # 숨은 파일(저장하다 만 .save-*)까지
+sudo find /home/pi/examples/ -mindepth 1 -delete; sudo cp -r /home/pi/openpibo-os/examples/. /home/pi/examples/; sudo chown -R pi:pi /home/pi/examples   # 예제는 업데이트로 안 바뀐다 — 지금 판으로(261222)
+sudo rm -rf /home/pi/.openpibo-os.old /home/pi/.openpibo-os.new      # 업데이트하다 남은 작업본(261222)
+sudo rm -f  /home/pi/mymotion.json* /home/pi/.motion.json /home/pi/custom_motion.json       # 검수 중 녹화한 모션
 sudo find /home/pi/.kids -mindepth 1 -maxdepth 1 ! -name voice -exec rm -rf {} + 2>/dev/null   # 로봇 놀이 기록·재주·사진(미리 만든 목소리 voice/ 는 남긴다)
 sudo rm -f  /home/pi/.pibo_style                                     # 화면 스타일 → 학습지(기본)
 sudo rm -f  /home/pi/.pibo_volume                                    # 기본 소리 크기 → 80 (261202 — 다르게 납품할 때만: echo 60 | sudo tee /home/pi/.pibo_volume)

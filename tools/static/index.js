@@ -1028,6 +1028,7 @@ const getMotions = (socket) => {
   });
 
   socket.on("disp_motion", function (datas) {
+    if (datas.error) { alert_popup(t(datas.error)); window.motionDirty = true; }   // 저장하지 못함(261222)
     // 모터 값 로드
     if ("pos" in datas) {
       let data = datas["pos"];

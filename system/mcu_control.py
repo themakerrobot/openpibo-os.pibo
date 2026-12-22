@@ -100,11 +100,11 @@ class DeviceControl:
     def _worker(self):
         """단일 워커 스레드: 주기적인 업데이트와 명령 큐 처리."""
         # 초기 주기적 작업 타이밍 설정
-        next_battery_time = time.time()
-        next_system_time = time.time()
+        next_battery_time = time.monotonic()   # 시계가 뒤로 가도 센서 읽기가 멈추지 않게(261222)
+        next_system_time = time.monotonic()
 
         while not self.stop_event.is_set():
-            current_time = time.time()
+            current_time = time.monotonic()
 
             # 배터리 데이터 업데이트 (10초 간격)
             if current_time >= next_battery_time:
