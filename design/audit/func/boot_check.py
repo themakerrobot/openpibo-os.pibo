@@ -99,6 +99,9 @@ def check(repo, port):
     r = requests.get(base + '/'); ck('docs-index', r.status_code == 200 and 'build/en/index.html' in r.text and 'pibo_lang' in r.text)
     for d in ('html', 'en'):
       r = requests.get(base + f'/build/{d}/index.html'); ck(f'docs-build-{d}', r.status_code == 200 and len(r.text) > 1000, str(r.status_code))
+      css = requests.get(base + f'/build/{d}/_static/mycss.css'); again = requests.get(base + f'/build/{d}/index.html', headers={'If-None-Match': r.headers.get('etag', '')})
+      ck(f'docs-fresh-{d}', r.headers.get('cache-control') == 'no-cache' and css.status_code == 200 and not css.headers.get('cache-control') and again.status_code == 304 and not again.content,
+         f"쪽은 {r.headers.get('cache-control')} · 안 바뀌면 {again.status_code} · css {css.headers.get('cache-control')}")
     js = os.path.join(F.HERE, 'boot_docs.js')
     rr = subprocess.run(['node', js, f'http://{F.lan_ip()}:{port}'], capture_output=True, text=True, timeout=120)
     for line in rr.stdout.splitlines():

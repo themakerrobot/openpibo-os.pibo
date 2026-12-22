@@ -63,7 +63,7 @@ const { chromium } = require('playwright');
     await sleep(500);
     const sum = await page.$$eval('#home_sum .kids-sumi b', (bs) => bs.map((b) => b.textContent));
     const title = await page.textContent('#home_t');
-    return [JSON.stringify(cls) === JSON.stringify(want) && sum.length === 2 && !sum.includes('…') && !!title, `카드 ${cls} 요약 ${JSON.stringify(sum)} 제목 '${title}'`];
+    return [JSON.stringify(cls) === JSON.stringify(want) && sum.length === (dev === 'pibo' ? 1 : 2) && !sum.includes('…') && !!title, `카드 ${cls} 요약 ${JSON.stringify(sum)} 제목 '${title}'`];
   });
 
   // ── 키우기

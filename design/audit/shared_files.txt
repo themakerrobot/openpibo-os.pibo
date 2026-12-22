@@ -126,6 +126,7 @@ play/static/play.js
 setup.py
 system/bench_models.py
 system/fetch_models.sh
+system/image_check.py
 system/init
 system/netwatch.py
 system/score_check.py

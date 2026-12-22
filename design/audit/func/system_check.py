@@ -142,6 +142,8 @@ def init(P, repo):
     dirs = [d for d in ('code', 'myimage', 'myaudio', 'mymodel') if os.path.isdir(b.j('home/pi', d))]
     ck(f'{P}-BOOT2', r.returncode == 0 and len(dirs) == 4 and 'shutdown -r now' not in c and [x for x in c if x.startswith(('servo', 'systemctl', 'iw'))] ==
        ['servo init', 'systemctl start booting.service', 'systemctl start ide.service', 'iw wlan0 set power_save off'], f'다음 부팅 — 폴더 4개 · 서비스 둘 · 절전 끔 (재부팅 안 함)')
+    open(b.j('bin/servo'), 'w').write('#!/bin/sh\nexit 1\n'); r = b.sh(I, SYS_HOST='cd488e95')
+    ck(f'{P}-BOOT3', r.returncode == 0 and [x for x in b.calls if x.startswith('systemctl start')] == ['systemctl start booting.service', 'systemctl start ide.service'], '모터 초기화가 실패해도 서비스 둘은 뜬다')
   finally:
     b.close()
 
@@ -271,6 +273,95 @@ print('MISS', len(miss)); print('IDLE', all(k in G['guides'] for k in ('idle_pla
 """
 
 
+def foot(P, repo):
+  """발 서보 과열 방지(파이보 booting.py foot_watchdog) — 시계를 앞뒤로 돌려 가며 서보로 간 명령과 때를 본다"""
+  import ast
+  src = open(os.path.join(repo, 'system/booting.py')).read()
+  body = [n for n in ast.parse(src).body if (isinstance(n, ast.FunctionDef) and n.name.startswith('foot_')) or (isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '').startswith('FOOT_'))]
+  class End(Exception): pass
+  def run(events, until, jump=None):
+    """events {초: [모터 10개]} — 그때 서보 프로그램이 .motor_pos 를 쓴 것. jump (초, 시계를 옮길 만큼). 돌려줌 [(초, 명령)]"""
+    now, wall, st, log, todo = [0.0], [1e9], {'pos': [0] * 10, 'm': 1e9 - 500}, [], sorted(events.items())
+    class T:
+      monotonic = staticmethod(lambda: now[0]); time = staticmethod(lambda: wall[0])
+      @staticmethod
+      def sleep(s):
+        nonlocal jump
+        now[0] += s; wall[0] += s
+        if jump and now[0] >= jump[0]: wall[0] += jump[1]; jump = None
+        while todo and now[0] >= todo[0][0]: st['pos'], st['m'] = list(todo.pop(0)[1]), wall[0]
+        if now[0] > until: raise End
+    def system(c):
+      _, _, n, p = c.split(); log.append((round(now[0], 1), int(n), int(p))); st['pos'][int(n)], st['m'] = int(p), wall[0]
+    g = {'time': T, 'os': type('O', (), {'system': staticmethod(system), 'stat': staticmethod(lambda p: type('S', (), {'st_mtime': st['m']}))}), 'print': lambda *a: None}
+    exec(compile(ast.Module(body, []), 'foot', 'exec'), g); g['foot_read_pos'] = lambda: list(st['pos'])
+    try: g['foot_watchdog']()
+    except End: pass
+    return log
+  P1 = [200, 0, 0, 0, 0, 0, -120, 0, 0, 0]
+  for i, (name, log, ok) in enumerate([
+      ('10초 가만히 있으면 두 발을 50씩 0 으로', run({2: P1}, 30), lambda l: 12 <= l[0][0] <= 13.1 and [x[2] for x in l if x[1] == 0] == [150, 100, 50, 0] and [x[2] for x in l if x[1] == 6] == [-70, -20, 0]),
+      ('시계가 한 시간 뒤로 가도 제때', run({2: P1}, 30, (4, -3600)), lambda l: bool(l) and 12 <= l[0][0] <= 13.1),
+      ('시계가 3주 앞으로 가도 10초를 기다림', run({2: P1}, 30, (4, 21 * 86400)), lambda l: bool(l) and 12 <= l[0][0] <= 13.1),
+      ('계속 움직이는 동안은 건드리지 않음', run({t: P1 for t in range(1, 60, 5)}, 60), lambda l: not l),
+      ('발이 0 이면 아무것도 안 함', run({2: [0, 300, 0, 0, 0, 0, 0, 0, 0, 0]}, 40), lambda l: not l)], 1):
+    good = ok(log)
+    ck(f'{P}-FOOT{i}', good, f'{name} — 처음 {log[0][0] if log else "없음"}초' if good else f'{name} — {log[:8]}')
+
+
+def image(P, repo, br):
+  """system/image_check.py — 청소가 끝난 기기는 FAIL 0, 하나씩 망가뜨리면 그 줄이 FAIL"""
+  prod = 'piBrain' if br else 'piBo'
+  b = Box(repo)
+  try:
+    H = lambda *a: b.j('home/pi', *a); w = lambda p, t='x': (os.makedirs(os.path.dirname(p), exist_ok=True), open(p, 'w').write(t))
+    shutil.rmtree(H('openpibo-os'))
+    subprocess.run(['git', 'clone', '-q', '--depth', '1', 'file://' + repo, H('openpibo-os')], check=True)
+    shutil.copy(os.path.join(repo, 'system/image_check.py'), H('openpibo-os/system/image_check.py'))
+    g = lambda *a: subprocess.run(['git', '-C', H('openpibo-os'), '-c', 'user.name=t', '-c', 'user.email=t@t', *a], check=True, capture_output=True)
+    g('add', '-A'); g('commit', '-q', '--allow-empty', '-m', 't'); g('tag', '261222v9'); w(H('.OS_VERSION'), f'{prod}_261222v9\n')
+    for d in ('code', 'myimage', 'myaudio', 'mymodel'): os.makedirs(H(d))
+    shutil.copytree(H('openpibo-os/examples'), H('examples'))
+    for i in range(60): w(H('.kids/voice', f'{i}.wav'))
+    import hashlib, re
+    M = re.findall(r"'([a-z][\w/.-]+\.(?:gguf|onnx|xml|bin|task))'", open(H('openpibo-os/system/image_check.py')).read()) + [f'tts/assets/voice_styles/{k}{i}.json' for k in 'MF' for i in range(1, 6)]
+    for m in M: w(H('.model', m), m)
+    w(H('.model/VERSION'), 'llm/general.gguf = g\n## sha256\n' + ''.join(f'{hashlib.sha256(m.encode()).hexdigest()}  ./{m}\n' for m in M))
+    w(b.j('etc/systemd/system/llama-server@.service'), 'ExecStart=x -m /home/pi/.model/llm/%i.gguf')
+    con = b.j('etc/NetworkManager/system-connections'); shutil.rmtree(con); w(con + '/pibo-wifi.nmconnection', 'ssid=pibo\n'); w(b.j('boot/firmware/cmdline.txt'), 'a cfg80211.ieee80211_regdom=KR b\n')
+    w(b.j('bin/systemctl'), '#!/bin/bash\ncase "$*" in "is-active ide.service"|"is-active booting.service") echo active;; is-active*) echo inactive;; is-enabled*) echo ${SYS_EN:-disabled};; esac\n')
+    w(b.j('bin/pgrep'), '#!/bin/bash\nexit 1\n'); w(b.j('bin/timedatectl'), '#!/bin/bash\necho Asia/Seoul\n')
+    for n in ('systemctl', 'pgrep', 'timedatectl'): os.chmod(b.j('bin', n), 0o755)
+    os.makedirs(H('pth'), exist_ok=True)
+    def run(**env):
+      r = b.sh(f'{shutil.which(PY) or PY} /home/pi/openpibo-os/system/image_check.py --models', PYTHONPATH='/home/pi/openpibo-os', PYTHONDONTWRITEBYTECODE='1', **{'SYS_HOST': 'cd488e95', **env})
+      return [x[6:].split(' — ')[0] for x in r.stdout.splitlines() if x.startswith('FAIL')], r
+    shutil.rmtree(H('pth'))
+    f, r = run()
+    f = [x for x in f if x != 'openpibo 를 리포에서 읽음'] if 'No module named' in r.stdout else f
+    ck(f'{P}-IMG1', f == [] and r.stdout.count('OK  ') >= 28, f'깨끗한 기기 OK {r.stdout.count("OK  ")} · FAIL 0' if not f else str(f) + r.stdout[-500:] + r.stderr[-300:])
+    def breaks(name, do, undo, want, **env):
+      do(); f, _ = run(**env); undo(); return None if f == [want] else f'{name}: {f}'
+    rm = lambda *p: (lambda: [shutil.rmtree(x) if os.path.isdir(x) else os.remove(x) for x in p])
+    put = lambda p, t='x': (lambda: w(p, t))
+    ex = sorted(os.listdir(H('examples')))[0]; exp = os.path.join(repo, 'examples', ex)
+    bad = [x for x in (
+      breaks('숨은 파일', put(H('code/.save-1.tmp')), rm(H('code/.save-1.tmp')), 'code 폴더가 비어 있음'),
+      breaks('버전 글자', put(H('.OS_VERSION'), f'{prod}_261222v8'), put(H('.OS_VERSION'), f'{prod}_261222v9'), '버전 = 받은 태그'),
+      breaks('예전 예제', put(H('examples', ex)), lambda: shutil.copy(exp, H('examples', ex)), '예제가 지금 판'),
+      breaks('받아쓴 목소리', put(H('.tmp_stt.wav')), rm(H('.tmp_stt.wav')), '시험하다 남은 파일'),
+      breaks('다른 WiFi', put(con + '/home.nmconnection', 'ssid=Home\n'), rm(con + '/home.nmconnection'), '저장된 WiFi 는 기본(pibo) 하나'),
+      breaks('무선 국가 둘', put(b.j('boot/firmware/cmdline.txt'), 'ieee80211_regdom=KR ieee80211_regdom=PH'), put(b.j('boot/firmware/cmdline.txt'), 'ieee80211_regdom=KR'), '무선 국가 값이 하나'),
+      breaks('깨진 모델', put(H('.model/mask/mask.onnx'), 'half'), put(H('.model/mask/mask.onnx'), 'mask/mask.onnx'), '모델 내용(sha256)'),
+      breaks('리포를 고침', put(H('openpibo-os/README.md'), 'x'), lambda: g('checkout', '-q', '--', 'README.md'), '리포 파일을 고친 것 없음'),
+      breaks('이름', lambda: 0, lambda: 0, '이름 = 시리얼 끝 8자리', SYS_HOST='raspberrypi')) if x]
+    snap = lambda: sorted((p, os.path.getsize(os.path.join(d, p))) for d, _, fs in os.walk(b.j('home')) if '.git' not in d for p in fs)
+    s0 = snap(); run(); same = snap() == s0
+    ck(f'{P}-IMG2', not bad and same, '아홉 가지를 하나씩 망가뜨리면 그 줄만 FAIL · 점검은 아무것도 안 바꿈' if not bad and same else f'{bad} 바꾼 것 {not same}')
+  finally:
+    b.close()
+
+
 def voice(P, repo, br):
   d = tempfile.mkdtemp(prefix='fsysv_')
   try:
@@ -284,7 +375,7 @@ def voice(P, repo, br):
 
 
 def product(P, repo, br):
-  for f in (lambda: netwatch(P, repo), lambda: hotspot(P, repo), lambda: init(P, repo), lambda: country(P, repo), lambda: netdisp(P, repo, br), lambda: voice(P, repo, br)) + (() if br else (lambda: mcu(P, repo),)):
+  for f in (lambda: netwatch(P, repo), lambda: hotspot(P, repo), lambda: init(P, repo), lambda: country(P, repo), lambda: netdisp(P, repo, br), lambda: voice(P, repo, br), lambda: image(P, repo, br)) + (() if br else (lambda: mcu(P, repo), lambda: foot(P, repo))):
     try:
       f()
     except Exception as e:

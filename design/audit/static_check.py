@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""전수 조사 — 파일만 보고 하는 검사(S1~S12). 체크리스트는 리포 맨 위 AUDIT.md.
+"""전수 조사 — 파일만 보고 하는 검사(S1~S13). 체크리스트는 리포 맨 위 AUDIT.md.
 
   python3 design/audit/static_check.py ../openpibo-os.pibrain            # 두 리포
   python3 design/audit/static_check.py ../openpibo-os.pibrain --no-fetch # 원격 global 을 새로 받지 않음
@@ -479,6 +479,32 @@ def s12(repos):
   report('S12', 'API 설명(:param)의 이름 = 실제 인자', bad)
 
 
+# ── S13 구형 브라우저 ─────────────────────────────────────────────────────
+# CLAUDE.md '구형 브라우저 기준' — Chrome 88 · Safari 14 · Firefox 78 이 모르는 문법·함수·스타일
+OLD_CSS = re.compile(r':(has|is|where)\(|@(container|layer|property)\b|color-mix\(|backdrop-filter|\d(dvh|svh|lvh)\b|(?<![\w-])(aspect-ratio|inset)\s*:|\bsubgrid\b')
+
+
+def s13(repos):
+  bad, n = [], 0
+  own = lambda f: not (SKIP_DIRS.search(f) or f.startswith(('design/', 'docs/', 'manual/')) or re.search(r'\.min\.|_compressed\.', f))
+  for name, repo in repos:
+    js = [f for f in files(repo, '*.js', '*.html') if own(f)]
+    r = subprocess.run(['node', '--expose-internals', os.path.join(HERE, 'oldjs.js'), *js], cwd=repo, capture_output=True, text=True)
+    if r.returncode:
+      return report('S13', '구형 브라우저 문법', None, skip='node 로 읽지 못함: ' + r.stderr.strip()[-160:])
+    bad += [f'{name}/{l}' for l in r.stdout.splitlines()]
+    css = [f for f in files(repo, '*.css', '*.html') if own(f)]
+    n += len(js) + len(css)
+    for f in css:
+      src = open(os.path.join(repo, f), encoding='utf-8', errors='replace').read()
+      src = re.sub(r'/\*.*?\*/', lambda m: re.sub(r'[^\n]', ' ', m.group()), src, flags=re.S)
+      for i, l in enumerate(src.split('\n'), 1):
+        m = OLD_CSS.search(l)
+        if m:
+          bad.append(f'{name}/{f}:{i}: {m.group().strip()}')
+  report('S13', f'구형 브라우저 문법(파일 {n}개 — Chrome 88 · Safari 14 · Firefox 78)', bad)
+
+
 # ── S11 남은 작업 표시 ────────────────────────────────────────────────────
 def s11(repos):
   info = []
@@ -493,7 +519,7 @@ def main():
   args = [a for a in sys.argv[1:] if not a.startswith('--')]
   fetch = '--no-fetch' not in sys.argv
   repos = [('pibo', PIBO)] + ([('pibrain', os.path.abspath(args[0]))] if args else [])
-  for f in (s1, s2, s3, s4, s5, s6, s7, s10, s12, s9, s11):
+  for f in (s1, s2, s3, s4, s5, s6, s7, s10, s12, s13, s9, s11):
     try:
       f(repos)
     except Exception as e:   # 검사 하나가 죽어도 나머지는 돈다

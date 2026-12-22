@@ -136,6 +136,44 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.selectOption('#language', 'en'); await sleep(800);
   ck('lang-en', (await p.evaluate(() => document.cookie)).includes('pibo_lang=en') && (await p.evaluate(() => Blockly.Msg.FLAG_EVENT)) && !/[가-힣]/.test(await p.evaluate(() => Blockly.Msg.FLAG_EVENT)));
   await p.selectOption('#language', 'ko'); await sleep(500);
+  // 파이썬 편집기 들여쓰기(261222) — Tab 이 탭 글자를 넣어 자동 들여쓰기(빈칸)와 섞이면 실행할 때 TabError 가 났다
+  await mode('python');
+  const typed = async (init, keys) => {
+    await p.evaluate((x) => { codeEditor.setValue(x); codeEditor.setCursor(codeEditor.lineCount(), 0); codeEditor.focus(); }, init);
+    for (const k of keys) { if (/^(Enter|Tab|Shift\+Tab|Backspace)$/.test(k)) await p.keyboard.press(k); else await p.keyboard.type(k); }
+    return p.evaluate(() => codeEditor.getValue());
+  };
+  const t4 = await typed('', ['if True:', 'Enter', 'print(1)', 'Enter', 'Shift+Tab', 'for i in range(2):', 'Enter', 'if i:', 'Enter', 'print(i)', 'Enter', 'Backspace', 'print(2)']);
+  ck('editor-indent-new', t4 === 'if True:\n    print(1)\nfor i in range(2):\n    if i:\n        print(i)\n    print(2)', JSON.stringify(t4));
+  const t2 = await typed('for i in range(3):\n  print(i)\n', ['Tab', 'print(i)']);
+  ck('editor-indent-follows-file', t2 === 'for i in range(3):\n  print(i)\n  print(i)', JSON.stringify(t2));
+  const tp = await p.evaluate(() => { codeEditor.setValue(''); codeEditor.replaceSelection('if True:\n\tprint(1)\n\tif True:\n\t\tprint(2)', 'end', 'paste'); return codeEditor.getValue(); });
+  ck('editor-paste-tabs', tp === 'if True:\n    print(1)\n    if True:\n        print(2)', JSON.stringify(tp));
+  const nl = await p.evaluate(async () => { codeEditor.setValue(Array.from({ length: 300 }, (_, i) => 'x = ' + i).join('\n')); await new Promise((r) => setTimeout(r, 300)); const n = document.querySelectorAll('.CodeMirror-line').length; codeEditor.setValue(''); return n; });
+  ck('editor-find-all-lines', nl >= 300, nl);
+  await mode('block');
+  // 긴 출력(261222) — 다 끝나면 앞뒤가 모두 남고, 끝없이 찍는 프로그램도 6배 느린 노트북에서 [정지]가 바로 먹는다. 두 스타일
+  for (const dev of [0, 1]) {
+    const c2 = await b.newContext({ viewport: { width: 1366, height: 900 }, locale: 'ko-KR' });
+    const q = await c2.newPage(); q.on('pageerror', (e) => errs.push('긴 출력: ' + e)); q.on('dialog', (d) => d.dismiss().catch(() => {}));
+    if (dev) await c2.route('**/ide', async (r) => { const x = await r.fetch(); await r.fulfill({ response: x, headers: { ...x.headers(), 'set-cookie': 'pibo_style=dev; Path=/' }, body: await x.text() }); });
+    if (dev) await c2.addCookies([{ name: 'pibo_style', value: 'dev', url: BASE }]);
+    await q.goto(BASE + '/ide'); await q.waitForFunction(() => window.Blockly && typeof socket !== 'undefined' && window.PiboLevel, null, { timeout: 20000 }); await sleep(2500);
+    const N = dev ? 'dev' : 'paper';
+    const run = async (code) => { await q.evaluate((c) => { document.querySelector('div[name=codetype] button[name=python]').click(); document.getElementById('codepath').textContent = '/home/pi/code/a.py'; codeEditor.setValue(c); }, code); await sleep(500);
+      await q.evaluate(() => { const x = document.getElementById('alertOkBtn'); if (x && x.offsetParent) x.click(); document.getElementById('execute').click(); }); };
+    const done = async (t) => { const e = Date.now() + t; while (Date.now() < e && !(await q.evaluate(() => !document.getElementById('execute').disabled && /\[exit\]$/.test(document.getElementById('result').value)))) await sleep(100); return Date.now() - e + t; };
+    await run('import time\nfor i in range(9000):\n  print("값", i)\n  if i % 300 == 0: time.sleep(0.06)\n'); await done(20000); await sleep(300);
+    const o = await q.evaluate(() => { const v = document.getElementById('result').value, d = document.getElementById('v2_dterm'); const L = d && [...d.querySelectorAll('.v2-dterm__l')].map((e) => e.textContent.replace(/^\[[^\]]*\] /, '')); return { n: v.split('\n').filter((x) => /^값 \d+$/.test(x)).length, a: v.startsWith('값 0\n'), dn: L && L.filter((x) => /^값 \d+$/.test(x)).length, d0: L && L[0], stamp: d && d.querySelectorAll('.v2-dterm__t').length }; });
+    ck('long-output-whole-' + N, o.n === 9000 && o.a && (!dev || (o.dn === 9000 && o.d0 === '값 0' && o.stamp >= 9000)), JSON.stringify(o));
+    const cdp = await c2.newCDPSession(q);
+    await run('i = 0\nwhile True:\n  print("값", i, "hello hello hello"); i += 1\n'); await sleep(7000);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 }); await sleep(1500);
+    const lag = await q.evaluate(async () => { let m = 0, l = performance.now(), n = 0; const e = l + 4000; while (performance.now() < e) { await new Promise((r) => setTimeout(r, 20)); const x = performance.now(); m = Math.max(m, x - l); l = x; n++; } return [Math.round(m), n, document.getElementById('result').value.length]; });
+    const t1 = Date.now(); await q.evaluate(() => document.getElementById('stop').click()); const took = await done(10000);
+    ck('endless-print-stop-' + N, lag[0] < 1200 && lag[2] < 200000 && took < 4000, `가장 길게 멈춘 때 ${lag[0]}ms(4초에 ${lag[1]}번 숨 돌림) · 화면에 ${lag[2]}자 · [정지] 뒤 ${took}ms 만에 끝남`);
+    await c2.close();
+  }
   // [모니터 화면에 보여주기] — /show 그림이 바이트 그대로 와서 실행 화면에 그려지는지(261221, 네트워크 점검)
   const jpgB64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDn6KKKAP/Z';
   const live = [];

@@ -350,10 +350,11 @@ def check(repo, port):
     # ── 공장 초기화 ─────────────────────────────────────
     for f in ('/home/pi/myimage/i.png', '/home/pi/mymodel/m/project.json', '/home/pi/myaudio/x.wav', '/home/pi/examples/zz_extra.json',
               '/home/pi/.kids/p/1/pet.json', '/home/pi/.kids/settings.json', '/home/pi/mymotion.json.bad-1', '/home/pi/.pibo_style', '/home/pi/.pibo_volume',
-              '/home/pi/.pibo_voice', '/home/pi/.tmp.py', '/home/pi/.tmp_stt.wav', '/home/pi/capture.jpg', '/home/pi/code/facedb', '/home/pi/code/sub/deep.py'):
+              '/home/pi/.pibo_voice', '/home/pi/.tmp.py', '/home/pi/.tmp_stt.wav', '/home/pi/capture.jpg', '/home/pi/code/facedb', '/home/pi/code/sub/deep.py',
+              '/home/pi/code/.save-ab.tmp', '/home/pi/mymodel/.half/x', '/home/pi/examples/.old'):
       os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'w').write('x')
     open('/home/pi/config.json', 'w').write('{}'); os.makedirs('/home/pi/.ssh', exist_ok=True); open('/home/pi/.ssh/keep', 'w').write('k')
-    sudo_log = '/tmp/func_sudo.log'
+    os.symlink('/home/pi/.ssh', '/home/pi/code/lnk')          # 바로가기는 링크만 지우고 가리키는 곳은 그대로
     open(p.calls, 'a').write('--mark--\n'); c.emit('restore'); time.sleep(3); t = calls().split('--mark--')[-1]
     gone = ['/home/pi/code/a.py', '/home/pi/code/facedb', '/home/pi/code/sub', '/home/pi/myimage/i.png', '/home/pi/mymodel/m', '/home/pi/myaudio/x.wav',
             '/home/pi/examples/zz_extra.json', '/home/pi/.kids/p', '/home/pi/.kids/settings.json', '/home/pi/mymotion.json', '/home/pi/mymotion.json.bad-1',

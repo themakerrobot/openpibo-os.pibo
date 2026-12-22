@@ -35,7 +35,16 @@ apmode = False
 wifi_busy = False   # [WiFi 설정] 이 연결을 바꾸는 동안은 10초 점검이 AP 를 켜고 끄지 않는다(261207)
 nw = netwatch.NetWatch()   # 학교 WiFi ↔ AP 전환 판단(netwatch.py 에 규칙이 있다)
 
-app.mount("/build", StaticFiles(directory="/home/pi/openpibo-os/docs/build"), name="build")
+class DocsFiles(StaticFiles):
+  """도움말 쪽(html)은 쓸 때마다 새 판인지 묻게 한다(261222) — 전엔 브라우저가 옛 쪽을 며칠 그대로 보여 줄 수 있었다.
+  그림·css 는 그대로 캐시한다(주소에 판 번호가 붙는다). 안 바뀌었으면 304 라 다시 받지 않는다"""
+  async def get_response(self, path, scope):
+    r = await super().get_response(path, scope)
+    if path.endswith('.html') or path.endswith('searchindex.js'):
+      r.headers['Cache-Control'] = 'no-cache'
+    return r
+
+app.mount("/build", DocsFiles(directory="/home/pi/openpibo-os/docs/build"), name="build")
 
 @app.get('/', response_class=HTMLResponse)
 async def read_root(request: Request):
@@ -201,7 +210,10 @@ def foot_ramp_to_zero(n, cur):
   print(f'foot {n}: {cur} -> 0')
 
 def foot_watchdog():
+  # 지난 시간은 monotonic 으로 잰다(261222) — 전엔 time.time() - 파일 시각이라, 시계가 뒤로 맞춰지면 그 차이만큼
+  # 발이 0 으로 안 돌아왔고(과열), 앞으로 맞춰지면 10초를 안 기다리고 바로 돌아왔다
   last_seen = foot_mtime()
+  since = time.monotonic()
   while True:
     time.sleep(FOOT_POLL)
     m = foot_mtime()
@@ -210,13 +222,15 @@ def foot_watchdog():
       continue
     if m != last_seen:
       last_seen = m
+      since = time.monotonic()
       continue
-    if time.time() - m < FOOT_HOLD_SEC:
+    if time.monotonic() - since < FOOT_HOLD_SEC:
       continue
     for n in FOOT_CH:
       if pos[n] != 0:
         foot_ramp_to_zero(n, pos[n])
     last_seen = foot_mtime()
+    since = time.monotonic()
 
 ## boot
 def boot():
