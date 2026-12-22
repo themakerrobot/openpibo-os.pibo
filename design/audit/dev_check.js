@@ -31,6 +31,10 @@ if(!off){await p.goto(H+'18000/');await p.waitForTimeout(1200);await p.evaluate(
 await p.waitForTimeout(300);const s=await p.evaluate(()=>[document.querySelector('.sd-code pre').textContent,document.querySelectorAll('.pb-wave rect').length,document.querySelector('.sd-wave p').textContent]);
 ck(pd+' 음성 코드',s[0].includes("Speech().tts('나는 \\'파이보\\'야'")&&s[0].includes("voice='espeak'"),s[0]);ck(pd+' 파형',s[1]==150&&/3.2 s · peak -14.1/.test(s[2]),s);
 await p.screenshot({path:OUT+'/dv_speech_'+pd+'.png'});ck(pd+' pageerror 0',!er.length,er);await c.close()}
+// 상태 줄 — 코딩·도구·AI 가르치기·대화 모두 두 제품에 내용이 있는지(261222 — piBrain [AI 가르치기]만 비어 있었다)
+{const c=await b.newContext({viewport:{width:1366,height:768}});await c.addCookies([['pibo_theme','dark'],['pibo_style','dev'],['pibo_lang','ko'],['pibo_cid','bar']].map(([name,value])=>({name,value,domain:IP,path:'/'})));
+for(const off of [0,100])for(const [n,po,u,re] of [['코딩',18080,'/ide',/CPU .*MEM/],['도구',18000,'/',/pi@/],['AI 가르치기',18010,'/',/classes \d+ · samples \d+/],['대화',18030,'/?ide='+(18080+off),/:50020/]]){const p=await c.newPage();await p.goto(H+(po+off)+u);await p.waitForTimeout(2200);
+const t=await p.evaluate(()=>{const e=document.getElementById('pb_devbar');return e?e.innerText.replace(/\s+/g,' '):''});ck((off?'pibrain ':'pibo ')+n+' 상태 줄',/pi@/.test(t)&&re.test(t),t);await p.close()}await c.close()}
 await b.close();console.log('B5 개발자 스타일: FAIL '+bad);process.exit(bad?1:0)})()
 
 // 화면 밝기와 편집기 테마가 달라도 시작 안내가 읽히는지(제목·이름·설명 4.5:1)
