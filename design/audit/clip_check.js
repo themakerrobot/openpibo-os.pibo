@@ -39,7 +39,7 @@ const FIND = () => {
     if (j.app === 'ide') await ctx.addInitScript(() => { const S = { on(e, f) { (S.h[e] = S.h[e] || []).push(f); return S; }, emit() {}, off() {}, h: {}, connected: true, io: { on() {} } }; window.__S = S; Object.defineProperty(window, 'io', { get: () => () => S, set() {} }); });
     const p = await ctx.newPage();
     await p.goto(`http://${H}:${P}${path}${path === '/' && j.app !== 'home' ? '?ide=' + (18080 + NAMES[j.prod]) : ''}`); await p.waitForTimeout(1500);
-    const see = async (what) => { n++; const l = await p.evaluate(FIND); for (const x of l) { bad++; console.log(`B6 FAIL ${j.prod} ${j.app} ${what} ${j.lang} ${j.w}${j.dev ? ' 개발자' : ''}: ${x}`); } };
+    const see = async (what) => { n++; let l = await p.evaluate(FIND); if (l.length) { await p.waitForTimeout(1200); l = await p.evaluate(FIND); }   /* 탭이 미끄러져 들어오는 중이면 다 온 뒤에 다시 잰다 */ for (const x of l) { bad++; console.log(`B6 FAIL ${j.prod} ${j.app} ${what} ${j.lang} ${j.w}${j.dev ? ' 개발자' : ''}: ${x}`); } };
     await see('처음');
     if (j.app === 'ide') {
       const up = (d) => p.evaluate(async (x) => { __S.h.update.forEach((f) => f(x, () => {})); await new Promise((r) => setTimeout(r, 200)); }, d);
