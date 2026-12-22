@@ -1572,6 +1572,7 @@ const setLanguage = (lang) => {
     const v = translations[el.getAttribute('data-title-key')];
     if (v && typeof v[lang] === 'string') { el.title = v[lang]; el.setAttribute('aria-label', v[lang]); }
   });
+  document.querySelectorAll('[data-alt-key]').forEach(el => { const v = translations[el.getAttribute('data-alt-key')]; if (v) el.alt = v[lang]; });
   document.querySelectorAll('[data-aria-key]').forEach(el => {
     const v = translations[el.getAttribute('data-aria-key')];
     if (v && typeof v[lang] === 'string') el.setAttribute('aria-label', v[lang]);
