@@ -136,6 +136,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.selectOption('#language', 'en'); await sleep(800);
   ck('lang-en', (await p.evaluate(() => document.cookie)).includes('pibo_lang=en') && (await p.evaluate(() => Blockly.Msg.FLAG_EVENT)) && !/[가-힣]/.test(await p.evaluate(() => Blockly.Msg.FLAG_EVENT)));
   await p.selectOption('#language', 'ko'); await sleep(500);
+  // 파이썬 편집기 들여쓰기(261222) — Tab 이 탭 글자를 넣어 자동 들여쓰기(빈칸)와 섞이면 실행할 때 TabError 가 났다
+  await mode('python');
+  const typed = async (init, keys) => {
+    await p.evaluate((x) => { codeEditor.setValue(x); codeEditor.setCursor(codeEditor.lineCount(), 0); codeEditor.focus(); }, init);
+    for (const k of keys) { if (/^(Enter|Tab|Shift\+Tab|Backspace)$/.test(k)) await p.keyboard.press(k); else await p.keyboard.type(k); }
+    return p.evaluate(() => codeEditor.getValue());
+  };
+  const t4 = await typed('', ['if True:', 'Enter', 'print(1)', 'Enter', 'Shift+Tab', 'for i in range(2):', 'Enter', 'if i:', 'Enter', 'print(i)', 'Enter', 'Backspace', 'print(2)']);
+  ck('editor-indent-new', t4 === 'if True:\n    print(1)\nfor i in range(2):\n    if i:\n        print(i)\n    print(2)', JSON.stringify(t4));
+  const t2 = await typed('for i in range(3):\n  print(i)\n', ['Tab', 'print(i)']);
+  ck('editor-indent-follows-file', t2 === 'for i in range(3):\n  print(i)\n  print(i)', JSON.stringify(t2));
+  const tp = await p.evaluate(() => { codeEditor.setValue(''); codeEditor.replaceSelection('if True:\n\tprint(1)\n\tif True:\n\t\tprint(2)', 'end', 'paste'); return codeEditor.getValue(); });
+  ck('editor-paste-tabs', tp === 'if True:\n    print(1)\n    if True:\n        print(2)', JSON.stringify(tp));
+  const nl = await p.evaluate(async () => { codeEditor.setValue(Array.from({ length: 300 }, (_, i) => 'x = ' + i).join('\n')); await new Promise((r) => setTimeout(r, 300)); const n = document.querySelectorAll('.CodeMirror-line').length; codeEditor.setValue(''); return n; });
+  ck('editor-find-all-lines', nl >= 300, nl);
+  await mode('block');
   // 긴 출력(261222) — 다 끝나면 앞뒤가 모두 남고, 끝없이 찍는 프로그램도 6배 느린 노트북에서 [정지]가 바로 먹는다. 두 스타일
   for (const dev of [0, 1]) {
     const c2 = await b.newContext({ viewport: { width: 1366, height: 900 }, locale: 'ko-KR' });

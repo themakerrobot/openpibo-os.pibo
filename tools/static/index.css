@@ -1138,3 +1138,5 @@ html[data-style="dev"] body.pb-v2 #article_speech.is-dev .s-rec .s-rec-sub { mar
 .sd-wave p { margin: 10px 0 0; font: 13px/1.5 var(--mono, monospace); color: var(--v2-ink-3); }
 html[data-style="dev"] #article_speech.is-dev .sd-code .pb-code { padding: 0; }
 @media (max-width: 860px) { html[data-style="dev"] body.pb-v2 #article_speech.is-dev { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } }
+/* 받아쓴 글자가 없을 때는 쓸 수 없는 버튼이 로봇 옆에 떠 보이지 않게(261222) */
+html:not([data-style="dev"]) #stt_to_tts_bt:disabled { visibility: hidden; }
