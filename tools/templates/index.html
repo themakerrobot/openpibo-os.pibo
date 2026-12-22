@@ -11,10 +11,10 @@
 
     <!-- <link rel="manifest" href="../static/manifest.json" /> -->
     <link rel="stylesheet" href="../static/all.min.css?ver=240110v1" type="text/css" />
-    <link rel="stylesheet" href="../static/index.css?ver=261216v3" />
-  <link rel="stylesheet" href="../static/pibo-ui.css?ver=261215v3" />
+    <link rel="stylesheet" href="../static/index.css?ver=261222v1" />
+  <link rel="stylesheet" href="../static/pibo-ui.css?ver=261222v1" />
     <link rel="stylesheet" href="../static/simulator.css?ver=261124v1" />
-    <link rel="stylesheet" href="../static/motion3d.css?ver=261215v1" />
+    <link rel="stylesheet" href="../static/motion3d.css?ver=261222v1" />
     <link rel="shortcut icon" href="../static/icon.png?ver=261124v1" type="image/png" />
 
     <script src="../static/jquery-3.7.1.min.js"></script>
@@ -533,16 +533,7 @@
                 <ul class="v-faceid__list" id="face_list" hidden></ul>
                 <p class="v-faceid__note" id="face_note" data-key="face_note" hidden></p>
               </div>
-              <h3 class="mark v-result-title" data-key="result"></h3>
-                <textarea
-                name="v_result"
-                id="v_result"
-                class="pb-result"
-                rows="5"
-                wrap="hard"
-                style="width:100%"
-                disabled
-               data-ph-key="v_result_ph"></textarea>
+              <div class="pb-see" id="v_result" role="status" hidden></div>
             </section>
           </article>
           <article id="article_speech">
@@ -672,6 +663,16 @@
                 <button type="button" role="tab" class="ld-mode__bt" data-mode="each" aria-selected="false"><span data-key="ld_each"></span></button>
               </div>
               <p class="ld-hint" id="ld_hint" data-key="ld_hint_both"></p>
+              <div class="ld-presets" id="ld_presets" role="group" data-aria-key="ld_presets">
+                <button type="button" class="ld-sw" style="--sw:#ff0000" data-rgb="255,0,0" aria-pressed="false"><i></i><span data-key="ld_c_red"></span></button>
+                <button type="button" class="ld-sw" style="--sw:#ff7800" data-rgb="255,120,0" aria-pressed="false"><i></i><span data-key="ld_c_orange"></span></button>
+                <button type="button" class="ld-sw" style="--sw:#ffdc00" data-rgb="255,220,0" aria-pressed="false"><i></i><span data-key="ld_c_yellow"></span></button>
+                <button type="button" class="ld-sw" style="--sw:#00ff00" data-rgb="0,255,0" aria-pressed="false"><i></i><span data-key="ld_c_green"></span></button>
+                <button type="button" class="ld-sw" style="--sw:#0000ff" data-rgb="0,0,255" aria-pressed="false"><i></i><span data-key="ld_c_blue"></span></button>
+                <button type="button" class="ld-sw" style="--sw:#9600ff" data-rgb="150,0,255" aria-pressed="false"><i></i><span data-key="ld_c_purple"></span></button>
+                <button type="button" class="ld-sw" style="--sw:#ffffff" data-rgb="255,255,255" aria-pressed="false"><i></i><span data-key="ld_c_white"></span></button>
+                <button type="button" class="ld-sw ld-sw--off" id="ld_off"><i class="fa-solid fa-power-off" aria-hidden="true"></i><span data-key="ld_off"></span></button>
+              </div>
               <div class="ld-pick">
                 <label class="ld-pick__color"><input type="color" id="ld_picker" value="#ff0000"><span data-key="ld_pick"></span></label>
                 <div class="ld-rgb">
@@ -679,17 +680,6 @@
                   <label class="ld-rgb__row ld-g"><b>G</b><input type="range" id="ld_g" min="0" max="255" value="0"><input type="number" id="ld_gn" min="0" max="255" value="0" data-aria-key="ld_green"></label>
                   <label class="ld-rgb__row ld-b"><b>B</b><input type="range" id="ld_b" min="0" max="255" value="0"><input type="number" id="ld_bn" min="0" max="255" value="0" data-aria-key="ld_blue"></label>
                 </div>
-              </div>
-              <div class="ld-presets" id="ld_presets" role="group" data-aria-key="ld_presets">
-                <button type="button" class="ld-sw" style="--sw:#ff0000" data-rgb="255,0,0" data-title-key="ld_c_red"><i></i></button>
-                <button type="button" class="ld-sw" style="--sw:#00ff00" data-rgb="0,255,0" data-title-key="ld_c_green"><i></i></button>
-                <button type="button" class="ld-sw" style="--sw:#0000ff" data-rgb="0,0,255" data-title-key="ld_c_blue"><i></i></button>
-                <button type="button" class="ld-sw" style="--sw:#ff8c00" data-rgb="255,140,0" data-title-key="ld_c_orange"><i></i></button>
-                <button type="button" class="ld-sw" style="--sw:#a000c8" data-rgb="160,0,200" data-title-key="ld_c_purple"><i></i></button>
-                <button type="button" class="ld-sw" style="--sw:#ffffff" data-rgb="255,255,255" data-title-key="ld_c_white"><i></i></button>
-              </div>
-              <div class="dv-btns">
-                <button type="button" id="ld_off"><i class="fa-solid fa-power-off" aria-hidden="true"></i><span data-key="ld_off"></span></button>
               </div>
             </section>
 
@@ -725,12 +715,12 @@
       </div>
     </main>
   </body>
-  <script src="../static/ko2en.js?ver=261216v3"></script>
-  <script src="../static/pibo-ui.js?ver=261221v1"></script>
+  <script src="../static/ko2en.js?ver=261222v1"></script>
+  <script src="../static/pibo-ui.js?ver=261222v1"></script>
   <script src="../static/vendor/three-pibo.min.js?ver=r160b"></script>
   <script src="../static/motion3d.js?ver=261204v1"></script>
-  <script src="../static/index.js?ver=261216v2"></script>
-  <script src="../static/devpanel.js?ver=261221v1"></script>
+  <script src="../static/index.js?ver=261222v1"></script>
+  <script src="../static/devpanel.js?ver=261222v1"></script>
   <script>/* [동작] 표가 비면 안내를 보인다(pibo-ui.css 의 .motion-table-wrap[data-empty]). :has() 를 안 쓰려고 tbody 를 지켜본다 */
   (function () { var tb = document.querySelector('#motor_table > tbody'), wrap = tb && tb.closest('.motion-table-wrap');
     if (!tb || !wrap || !window.MutationObserver) return;

@@ -148,6 +148,9 @@ const SRC_NAME = { image: '이미지', hand: '손', face: '얼굴', pose: '포�
         await page.click('#marks_toggle');
         rep(onPx > 100 && offPx === 0, '손: [점 표시] 켜면 점·뼈대, 끄면 안 그림', `${onPx} ${offPx}`);
       }
+      // 할 일 한 문장(261222): 다 모으면 [AI 가르치기]만 진하다
+      const now = await page.evaluate(() => ({ say: document.getElementById('step_say').textContent, hot: document.querySelectorAll('.cls-hold.pb-btn--accent').length, train: !document.getElementById('train_btn').hidden }));
+      rep(now.say && !now.hot && now.train, `${src}: 다 모으면 안내 한 문장 · [AI 가르치기]만 진하게`, JSON.stringify(now));
       // 가르치기
       await page.click('#train_btn');
       await page.waitForFunction(() => !document.getElementById('result_sec').hidden, null, { timeout: 180000 });

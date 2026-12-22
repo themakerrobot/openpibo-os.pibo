@@ -164,8 +164,10 @@ def _pibo_server(s):
       c.emit('stop_frame'); time.sleep(0.05)
     m = s.mark(); c.emit('play_frame', 1); time.sleep(3)
     mv = servo_moves(s, m)
-    k = next((i for i, a in enumerate(mv) if a[1:] == exp[0]), 99)   # 새 동작의 첫 줄. 그 앞은 명령이 닿기 전에 나간 앞 동작 한 줄까지만
-    ck(f'{P}-{cid}', k <= 1 and [a[1:] for a in mv[k:]] == exp[:3], f'{why} → 새 동작 한 번(3줄)만 나간다 {[a[1:2] + a[-1:] for a in mv]}')
+    got = [a[1:] for a in mv]
+    # 새 동작 3줄. 멈추기 직전에 이미 띄운 앞 동작 한 줄은 허용한다(servo 가 따로 뜨는 프로세스라 새 첫 줄보다 조금 늦게 적힐 수 있다)
+    ok = any(g == exp[:3] for g in (got, got[1:], got[:1] + got[2:]))
+    ck(f'{P}-{cid}', ok, f'{why} → 새 동작 한 번(3줄)만 나간다 {[a[1:2] + a[-1:] for a in mv]}')
   # 빈 표 실행 → 오류 없이 아무것도 안 함
   c.emit('init_frame'); time.sleep(0.2)
   m = s.mark(); c.emit('play_frame', 1); time.sleep(1.2)

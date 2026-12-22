@@ -256,13 +256,25 @@ const getVisions = (socket) => {
     marker: "chess-board", face_id: "id-badge"
   };
   const vTiles = document.getElementById("v_tiles");
+  // 인식 결과(261222): 기능 이름을 제목으로, 알아본 것을 크게(키트 seeResult). [시각]은 결과가 없어 칸을 숨긴다
+  const V_GROUP = { camera: "vision", grayscale: "vision", canny: "vision", edgePreservingFilter: "vision", cartoon: "vision", sketch_rgb: "vision", detail: "vision" };
+  const V_ROWS = ["object", "hand"];   // '이름(점수)' 로 오는 기능
+  let vText = "";
+  function showVisionResult(text) {
+    const v = $("#v_func_type").val(), box = document.getElementById("v_result"), op = document.querySelector(`#v_func_type option[value="${v}"]`);
+    vText = text || "";
+    box.hidden = !!V_GROUP[v] && !vText;
+    PiboUI.seeResult(box, { title: t("v_result_of", op ? op.textContent.trim() : ""), text: vText, rows: V_ROWS.includes(v),
+      empty: t("v_result_none"), hint: t(v === "object" ? "v_result_hint_obj" : v === "qr" || v === "marker" ? "v_result_hint_code" : "v_result_hint_me") });
+  }
+  window.refreshVisionResult = () => showVisionResult(vText);
   const showVisionFunc = (v) => {
     document.getElementById("article_vision").dataset.func = v;
+    showVisionResult("");
     vTiles.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v ? "true" : "false"));
   };
   // 두 묶음(261203): [시각] 사진을 정해진 규칙대로 바꾸기 / [인식] AI가 사진 속에서 무엇인지 알아내기 — 코딩 툴박스의 분류와 같다.
   // 순서는 select 의 option 순서(앞 7개가 시각). 새 기능을 넣으면 V_GROUP 에도 넣을 것
-  const V_GROUP = { camera: "vision", grayscale: "vision", canny: "vision", edgePreservingFilter: "vision", cartoon: "vision", sketch_rgb: "vision", detail: "vision" };
   let vLastGroup = "";
   $("#v_func_type option").each(function () {
     const g = V_GROUP[this.value] || "recognition";
@@ -365,7 +377,7 @@ const getVisions = (socket) => {
       streamUrl = url;
     }
     $(".v-stage").attr("data-has", "");   // 첫 그림이 오면 '기다리는 중' 안내를 걷는다
-    $("#v_result").text(data["data"]);
+    showVisionResult(data["data"]);
   });
   
   $("#v_func_type").change(function () {
@@ -1138,10 +1150,33 @@ const getMotions = (socket) => {
   });
 
   // 동작 재생
+  /* 도는 동안(261222): [정지] 가 빨강·[실행] 은 흐리게(코딩과 같게), 지금 가는 줄을 표에 표시한다. 서버는 끝을 알려 주지 않으므로
+     라이브러리(Motion.set_motion_raw)와 같은 시간표로 센다 — 1초 준비 + 표 마지막 시간 × 반복. 로봇이 연결돼 있을 때만 */
+  let runT = 0;
+  function motionRun(cycles) {
+    clearInterval(runT); runT = 0;
+    const bar = document.getElementById("play_frame_bt").parentNode, play = document.getElementById("play_frame_bt");
+    const rows = () => document.querySelectorAll("#motor_table > tbody > tr");
+    const mark = (i) => rows().forEach((r, k) => r.classList.toggle("is-now", k === i));
+    const seqs = [...rows()].map((r) => Number(r.dataset.seq));
+    const on = cycles > 0 && robotOn && seqs.length > 0;
+    bar.classList.toggle("is-running", on); play.disabled = on; mark(-1);
+    if (!on) return;
+    const span = seqs[seqs.length - 1], total = 1000 + span * cycles, t0 = performance.now(), hasZero = seqs[0] === 0;
+    const tick = () => {
+      const ms = performance.now() - t0;
+      if (ms >= total) { motionRun(0); return; }
+      if (ms < 1000 || span <= 0) { mark(hasZero ? 0 : -1); return; }
+      const m = (ms - 1000) % span;
+      mark(seqs.findIndex((q) => q > m));
+    };
+    tick(); runT = setInterval(tick, 100);
+  }
   $("#play_frame_bt").on("click", async function () {
     if ($("#motor_table > tbody").text()) {
       let cycle = $("#play_cycle_val").val();
       socket.emit("play_frame", cycle);
+      motionRun(Number(cycle));
     } else {
       await alert_popup(translations["motion_empty"][lang]);
     }
@@ -1166,6 +1201,7 @@ const getMotions = (socket) => {
   // 동작 정지
   $("#stop_frame_bt").on("click", function () {
     socket.emit("stop_frame");
+    motionRun(0);
   });
 
   // 모션 추가
@@ -1556,6 +1592,7 @@ language.addEventListener("change", () => {
   lang = language.value;
   setLanguage(lang);
   setRobotState(onoffVal.dataset.state === 'on');
+  if (window.refreshVisionResult) window.refreshVisionResult();
   if (window.updateSamplesToggle) window.updateSamplesToggle();
   if (window.refreshMotorPanel) window.refreshMotorPanel();
   if (window.refreshVisionState) window.refreshVisionState();

@@ -206,6 +206,19 @@ const { chromium } = require('playwright');
       const on = await page.$$eval('[data-drive].is-on', (b) => b.length);
       return [!badc.length && !miss.length && on === 0, `${ids.length}개 · 실패 ${badc} · 로그에 없는 동작 ${miss} · 끝난 뒤 켜진 표시 ${on}`];
     });
+    await step('눈 7색 · 표정 4개 누르기 → /api/drive/look, 끄기 · 지우기', async () => {
+      const ids = await page.$$eval('#v_drive [data-look]', (b) => b.map((e) => e.dataset.look));
+      const want = C.drive.eye.map((x) => 'eye:' + x.id).concat('eye:off', C.drive.face.map((x) => 'face:' + x.id), 'face:off');
+      const badc = [];
+      for (const id of ids) {
+        const r = await clickWait(`[data-look="${id}"]`, '/api/drive/look');
+        await sleep(120);
+        const on = await page.$$eval(`[data-look^="${id.split(':')[0]}:"].is-on`, (b) => b.map((e) => e.dataset.look).join());
+        if (r.status !== 200 || on !== (id.endsWith(':off') ? '' : id)) badc.push(`${id}:${r.status}:${on}`);
+      }
+      const imgs = await page.$$eval('#v_drive [data-look] img', (i) => i.filter((e) => e.naturalWidth === 128).length);
+      return [JSON.stringify(ids) === JSON.stringify(want) && !badc.length && imgs === C.drive.face.length, `${ids.length}개 · 그림 ${imgs} · 틀림 ${badc}`];
+    });
     await step('동작 중 [←] → 멈춤(home) 보냄', async () => {
       const before = posts('/api/drive').length;
       await page.click('[data-drive="handshaking"]');

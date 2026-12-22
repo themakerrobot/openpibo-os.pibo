@@ -72,7 +72,7 @@
     const c = eyes[target];
     $id('ld_picker').value = hex(c);
     ['r', 'g', 'b'].forEach((ch, i) => { $id('ld_' + ch).value = c[i]; $id('ld_' + ch + 'n').value = c[i]; });
-    document.querySelectorAll('#ld_presets .ld-sw').forEach((s) => {
+    document.querySelectorAll('#ld_presets .ld-sw[data-rgb]').forEach((s) => {
       s.setAttribute('aria-pressed', s.dataset.rgb === c.join(',') ? 'true' : 'false');
     });
   }
@@ -140,8 +140,7 @@
       $id('ld_' + ch).addEventListener('input', (e) => upd(e.target.value));
       $id('ld_' + ch + 'n').addEventListener('change', (e) => upd(e.target.value));
     });
-    document.querySelectorAll('#ld_presets .ld-sw').forEach((s) => { s.title = T(s.dataset.titleKey); s.setAttribute('aria-label', s.title); });
-    document.querySelectorAll('#ld_presets .ld-sw').forEach((s) => s.addEventListener('click', () => setColor(s.dataset.rgb.split(','))));
+    document.querySelectorAll('#ld_presets .ld-sw[data-rgb]').forEach((s) => s.addEventListener('click', () => setColor(s.dataset.rgb.split(','))));
     $id('ld_off').addEventListener('click', () => ledOff(false));
     setMode('both');
     // 오른쪽 [LED | 화면 | 센서] 탭 — 한 번에 카드 하나(261216 시안 C)
