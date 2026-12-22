@@ -233,7 +233,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       '새로 고침 → 고른 모델(감정) 그대로 · 카드 안 보임', '');
     rep(errors.length === 0, '화면 오류(pageerror) 없음', errors.join(' | '));
   } catch (e) {
-    rep(false, '화면 시험이 중간에 멈춤', String(e).slice(0, 600));
+    const at = await page.evaluate(() => ({ model: document.getElementById('model_sel').value, lang: document.documentElement.lang, status: document.getElementById('status').textContent.trim(), hidden: document.getElementById('status').hidden,
+      msgs: [...document.querySelectorAll('.msg')].map((m) => m.className + ':' + m.textContent.slice(0, 40)) })).catch(() => null);
+    rep(false, '화면 시험이 중간에 멈춤', String(e).slice(0, 300) + ' ' + (String(e.stack).match(/chat_check\.js:\d+/g) || []).join(' ') + ' ' + JSON.stringify(at));
   }
   await browser.close();
   process.exit(fails ? 1 : 0);

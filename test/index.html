@@ -22,11 +22,11 @@
     --ink-soft:   #555;
     --line:       #b9bcc2;
     --head-bg:    #eef1f5;
-    --accent:     #1f5f7a;   /* 주 동작 — 학습지 층의 남색 펜(261123, 다른 화면과 같게. 전엔 파랑 #2563eb) */
-    --accent-hov: #174b61;
-    --canvas:     #eceef4;   /* 화면 바닥 — IDE·도구의 부드럽게와 같다 */
-    --frame:      #fbf7ef;   /* 상단바 — 학습지 종이색(261123, 다른 앱과 같게) */
-    --frame-ink:  #3d2f12;
+    --accent:     #2563c9;   /* 주 동작 — 회사 색 층의 파랑(261222, 다른 화면과 같게) */
+    --accent-hov: #1c4c9c;
+    --canvas:     #e6ebf1;   /* 화면 바닥 — IDE·도구의 부드럽게와 같다 */
+    --frame:      #f6f8fa;   /* 상단바 — 다른 앱과 같게(261222) */
+    --frame-ink:  #22303c;
     --pass:       #0f7a3d;
     --fail:       #c02626;
     --wait:       #8a6d00;
@@ -200,20 +200,20 @@
   @media screen {
     body { padding-top: 0; }
     .hw-top { display: flex; align-items: center; gap: 8px; height: 48px; margin: 0 -12px 16px; padding: 0 16px;
-              background: var(--frame); color: var(--frame-ink); border-bottom: 1px solid #4a3f2e;
+              background: var(--frame); color: var(--frame-ink); border-bottom: 1px solid rgba(34, 48, 60, .11);
               font-size: 16px; font-weight: 700; letter-spacing: -.2px; }
     .hw-top span { font-weight: 400; }
     .hw-top .hw-mark { flex: none; margin-right: 2px; }
     .hw-top span::before { content: "·"; margin: 0 6px 0 -2px; opacity: .55; font-weight: 700; }
-    html[data-theme="light"] body { --canvas: #f1f3f8; }
+    html[data-theme="light"] body { --canvas: #eef2f6; }
     html[data-theme="light"] .hw-top { background: #ffffff; }
-    html[data-theme="dark"] body { --canvas: #151922; }
-    html[data-theme="dark"] .hw-top { background: #24211c; color: #efe8db; border-bottom-color: #b9ab92; }
+    html[data-theme="dark"] body { --canvas: #13161b; }
+    html[data-theme="dark"] .hw-top { background: #1b1f26; color: #e8eaee; border-bottom-color: rgba(255, 255, 255, .1); }
     html[data-theme="dark"] .toolbar .btn:not(.btn-primary):not(.btn-danger) { background: #242935; color: #e4e7ef; border-color: #3b4252; }
-    html[data-theme="dark"] .toolbar .btn-primary { background: #7fb6cf; color: #1c1a16; border-color: #7fb6cf; }   /* 어둡게의 주 동작은 옅은 남색(다른 화면과 같게, 261123 전엔 노랑) */
+    html[data-theme="dark"] .toolbar .btn-primary { background: #86b2f5; color: #0f1826; border-color: #86b2f5; }
     .hw-home { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px;
                color: inherit; text-decoration: none; font-size: 13px; font-weight: 700; }
-    .hw-home:hover { background: rgba(74, 63, 46, .08); }
+    .hw-home:hover { background: rgba(34, 48, 60, .06); }
     html[data-theme="dark"] .toolbar .btn-danger { background: #242935; color: #ffb0b2; border-color: #e8676b; }
     .sheet { border-radius: 12px; }
   }
@@ -245,7 +245,7 @@
 </head>
 <body>
 
-<header class="hw-top no-print"><svg class="hw-mark" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 .9a2.4 2.4 0 1 0 0 4.8a2.4 2.4 0 1 0 0-4.8zm0 1.25a1.15 1.15 0 1 1 0 2.3a1.15 1.15 0 1 1 0-2.3zM11.15 5.65h1.7v1.2h-1.7zM3.4 15.45a8.6 8.6 0 1 0 17.2 0a8.6 8.6 0 1 0-17.2 0zM6.85 14.7a1.95 1.95 0 1 0 3.9 0a1.95 1.95 0 1 0-3.9 0zM13.25 14.7a1.95 1.95 0 1 0 3.9 0a1.95 1.95 0 1 0-3.9 0zM9.9 18.1h4.2a2.1 2.1 0 0 1-4.2 0z"/></svg><b>piBo</b><span>H/W check</span><a class="hw-home" id="hw_home" href="/"><svg viewBox="0 0 576 512" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M575.8 255.5c0 18-15 32.1-32 32.1h-32l.7 160.2c0 2.7-.2 5.4-.5 8.1V472c0 22.1-17.9 40-40 40H456c-1.1 0-2.2 0-3.3-.1c-1.4 .1-2.8 .1-4.2 .1H416 392c-22.1 0-40-17.9-40-40V448 384c0-17.7-14.3-32-32-32H256c-17.7 0-32 14.3-32 32v64 24c0 22.1-17.9 40-40 40H160 128.1c-1.5 0-3-.1-4.5-.2c-1.2 .1-2.4 .2-3.6 .2H104c-22.1 0-40-17.9-40-40V360c0-.9 0-1.9 .1-2.8V287.6H32c-18 0-32-14-32-32.1c0-9 3-17 10-24L266.4 8c7-7 15-8 22-8s15 2 21 7L564.8 231.5c8 7 12 15 11 24z"/></svg>Home</a></header>
+<header class="hw-top no-print"><svg class="hw-mark" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><defs><radialGradient id="pbmk" cx=".42" cy=".34" r=".72"><stop offset="0" stop-color="#fff"/><stop offset=".62" stop-color="#f9f7fb"/><stop offset="1" stop-color="#dfd8e2"/></radialGradient></defs><rect width="64" height="64" rx="15" fill="#c9def3"/><g transform="translate(-18.2 7.6) scale(.836 .8)"><g transform="translate(61 5.4)"><path d="M-3.4 6H3.4V13H-3.4Z" fill="#0594dc"/><circle r="6.2" fill="none" stroke="#0594dc" stroke-width="4.4"/><circle cx="-6.2" cy="-2.2" r="2.2" fill="#fff" stroke="#0594dc" stroke-width="2.2"/><circle cx="6.2" cy=".8" r="2.2" fill="#fff" stroke="#0594dc" stroke-width="2.2"/></g><path d="M60 15.6C80 15.6 94.6 27.6 94.6 42.8C94.6 58.6 81 68.4 60 68.4C39 68.4 25.4 58.6 25.4 42.8C25.4 27.6 40 15.6 60 15.6Z" fill="url(#pbmk)" stroke="#b9b1c2" stroke-width=".9"/><circle cx="37.4" cy="55" r="6.2" fill="#fc94b8"/><circle cx="82.6" cy="55" r="6.2" fill="#fc94b8"/><circle cx="45.6" cy="44.6" r="6.6" fill="#1c1c1e"/><circle cx="74.4" cy="44.6" r="6.6" fill="#1c1c1e"/><circle cx="47.9" cy="42" r="2.1" fill="#fff"/><circle cx="76.7" cy="42" r="2.1" fill="#fff"/><g fill="none" stroke="#2b2a2b" stroke-width="2.3" stroke-linecap="round"><circle cx="44.6" cy="44" r="12.4"/><circle cx="75.4" cy="44" r="12.4"/><path d="M57 42.6Q60 40.6 63 42.6"/></g><path d="M55 54.6Q60 56.4 65 54.6Q67 54.2 67 56.6Q66.4 65 60 65Q53.6 65 53 56.6Q53 54.2 55 54.6Z" fill="#4a0b10"/><path d="M55 61.4Q60 57.8 65 61.4Q63.4 65 60 65Q56.6 65 55 61.4Z" fill="#fb6e89"/></g></svg><b>piBo</b><span>H/W check</span><a class="hw-home" id="hw_home" href="/"><svg viewBox="0 0 576 512" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M575.8 255.5c0 18-15 32.1-32 32.1h-32l.7 160.2c0 2.7-.2 5.4-.5 8.1V472c0 22.1-17.9 40-40 40H456c-1.1 0-2.2 0-3.3-.1c-1.4 .1-2.8 .1-4.2 .1H416 392c-22.1 0-40-17.9-40-40V448 384c0-17.7-14.3-32-32-32H256c-17.7 0-32 14.3-32 32v64 24c0 22.1-17.9 40-40 40H160 128.1c-1.5 0-3-.1-4.5-.2c-1.2 .1-2.4 .2-3.6 .2H104c-22.1 0-40-17.9-40-40V360c0-.9 0-1.9 .1-2.8V287.6H32c-18 0-32-14-32-32.1c0-9 3-17 10-24L266.4 8c7-7 15-8 22-8s15 2 21 7L564.8 231.5c8 7 12 15 11 24z"/></svg>Home</a></header>
 
 <div class="toolbar no-print">
   <button class="btn btn-primary" id="btn-run-all">Run all tests</button>

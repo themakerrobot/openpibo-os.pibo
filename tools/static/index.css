@@ -1007,7 +1007,7 @@ body.pb-v2 .ld-pick__color input { width: 52px; height: 52px; padding: 0; border
 body.pb-v2 .ld-rgb { flex: 1 1 auto; display: grid; gap: 4px; min-width: 0; }
 body.pb-v2 .ld-rgb__row { display: grid; grid-template-columns: 14px minmax(0, 1fr) 56px; gap: 8px; align-items: center; }
 body.pb-v2 .ld-rgb__row > b { font-size: var(--fs-sm); }
-body.pb-v2 .ld-r > b { color: #d6393f; } body.pb-v2 .ld-g > b { color: #157a4b; } body.pb-v2 .ld-b > b { color: #2563eb; }
+body.pb-v2 .ld-r > b { color: #c9302c; } body.pb-v2 .ld-g > b { color: #157a4b; } body.pb-v2 .ld-b > b { color: #2563eb; }
 body.pb-v2 .ld-rgb__row input[type="number"] { height: 30px; text-align: right; font-variant-numeric: tabular-nums; min-width: 0; }
 /* 색 버튼 — 색 종류·순서·이름은 piBrain 도구 [LED]·로봇 놀이 [조종하기]와 같다(261222, 사용자) */
 body.pb-v2 .ld-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: var(--sp-4); }
@@ -1043,3 +1043,66 @@ body.pb-v2 #ol_reset { margin-top: 8px; height: var(--ctl-sm); align-self: flex-
 }
 body.pb-v2 .dv-oled .ol-screen { padding: 8px; }
 body.pb-v2 .dv-oled .ol-screen canvas { max-width: 384px; }
+
+/* 로봇 자리(261222) — [동작] 3D 로봇, [기기] 파이보 사진이 있는 왼쪽 카드는 하늘색 판(--v2-robot, 키트 '회사 색 층') */
+body.pb-v2 #article_motion > section.pibo-section, body.pb-v2 #article_device > .dv-robot { background: var(--v2-robot); }
+body.pb-v2 #article_motion > section.pibo-section, body.pb-v2 #article_device > .dv-robot { --v2-ink-3: var(--v2-ink-2); }   /* 하늘색 위 보조 글자는 한 단계 진하게 */
+
+/* [음성] 배치(261222, 시안) — 왼쪽: 말할 글자를 크게 → [말하기] → 목소리 / 오른쪽: 로봇 자리(하늘색) — 둥근 마이크 → 들은 말(말풍선) → 로봇 → 녹음 */
+body.pb-v2 #article_speech { display: grid !important; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); gap: var(--sp-3); align-items: stretch; min-height: calc(100vh - var(--header-h) - 34px); max-width: 1400px !important; }
+body.pb-v2 #article_speech[style*="display: none"] { display: none !important; }
+body.pb-v2 #article_speech > section { width: auto; margin: 0; padding: 22px 26px 24px; display: flex; flex-direction: column; }
+body.pb-v2 #article_speech .s-speak > .s-text-row { order: 1; } body.pb-v2 #article_speech .s-speak > .s-btn-row { order: 2; } body.pb-v2 #article_speech .s-speak > .s-voice-row { order: 3; }
+body.pb-v2 #article_speech .s-speak > .speech-input-group { flex-wrap: wrap; margin-bottom: 14px; }
+body.pb-v2 #article_speech .s-speak > .s-text-row > .label, body.pb-v2 #article_speech .s-speak > .s-text-row > .pb-sep, body.pb-v2 #article_speech .s-speak > .s-btn-row > .label { display: none; }
+body.pb-v2 #article_speech .s-speak > .s-voice-row { margin: 8px 0 0; row-gap: 8px; }
+body.pb-v2 #article_speech .s-speak > .s-voice-row > .label { width: 100%; padding: 0; }
+/* 목소리 표 — 남성·여성 두 줄 × 5, 아래 기계 목소리. 칸에는 번호만 보이고 이름('여성 1')은 화면 읽기용으로 남긴다 */
+body.pb-v2 #article_speech .s-voice-row > #s_voice_tiles { flex: 1 1 100%; display: grid !important; grid-template-columns: minmax(64px, .6fr) repeat(5, minmax(0, 1fr)); gap: 0; border: 1px solid var(--v2-line-2); border-radius: 8px; overflow: hidden; background: var(--v2-raise); }
+body.pb-v2 #article_speech .s-voice__h { display: flex; align-items: center; justify-content: center; font-size: 15px; background: var(--v2-sunken); color: var(--v2-ink); border-bottom: 1px solid var(--v2-line); }
+body.pb-v2 #article_speech .s-voice-row #s_voice_tiles .s-voice { position: relative; height: 46px; padding: 0; border: 0; border-left: 1px solid var(--v2-line); border-bottom: 1px solid var(--v2-line); border-radius: 0; box-shadow: none; font-size: 15px !important; font-weight: 400; color: var(--v2-ink); }
+body.pb-v2 #article_speech .s-voice-row #s_voice_tiles .s-voice[data-n]::before { content: attr(data-n); }
+body.pb-v2 #article_speech .s-voice-row #s_voice_tiles .s-voice[data-n] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+body.pb-v2 #article_speech .s-voice-row #s_voice_tiles .s-voice[data-v="espeak"] { grid-column: 1 / -1; border-left: 0; border-bottom: 0; }
+body.pb-v2 #article_speech .s-voice-row #s_voice_tiles .s-voice > i { display: none; }
+body.pb-v2 #article_speech .s-voice-row #s_voice_tiles .s-voice[aria-pressed="true"] { background: var(--v2-accent) !important; color: var(--v2-on-accent); font-weight: 700; }
+body.pb-v2 #article_speech .s-voice-row #s_voice_tiles .s-voice:focus { outline: 2px solid var(--v2-accent); outline-offset: -2px; }
+body.pb-v2 #article_speech .s-speak textarea#s_tts_val { min-height: 184px; padding: 16px 18px; font-size: 21px; line-height: 1.5; border-radius: 10px; }
+body.pb-v2 #s_tts_bt, body.pb-v2 #s_tts_stop_bt { height: var(--ctl-lg); }
+body.pb-v2 #article_speech > .s-rec { background: var(--v2-robot); --v2-ink-3: var(--v2-ink-2); }
+body.pb-v2 #article_speech .s-rec #stt_bt { display: inline-flex; align-items: center; gap: 16px; width: 100%; height: auto; min-height: 76px; padding: 0 !important; justify-content: flex-start; text-align: left;
+  background: transparent !important; color: var(--v2-ink); box-shadow: none; border: 0; border-radius: 40px; }
+body.pb-v2 #article_speech .s-rec #stt_bt > i { flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; background: var(--v2-dark); color: var(--v2-on-dark); }
+body.pb-v2 #article_speech .s-rec #stt_bt:hover:not(:disabled) > i { background: var(--v2-dark-hov); }
+body.pb-v2 #article_speech .s-rec #stt_bt:focus { outline: none; }
+body.pb-v2 #article_speech .s-rec #stt_bt:focus > i { box-shadow: 0 0 0 4px var(--v2-focus); }
+body.pb-v2 #article_speech .s-rec #stt_bt b { display: block; font-size: 19px; }
+body.pb-v2 #article_speech .s-rec #stt_bt small { display: block; margin-top: 5px; font-size: 14px; font-weight: 400; line-height: 1.4; color: var(--v2-ink-2); word-break: keep-all; white-space: normal; }
+body.pb-v2 #article_speech .s-rec #stt_status { flex: 1 1 100%; min-height: 20px; }
+body.pb-v2 #article_speech .s-rec .stt-row { flex-wrap: wrap; }
+/* 들은 말 — 로봇이 듣고 하는 말처럼 흰 말풍선 */
+body.pb-v2 #article_speech .s-rec .stt-result { position: relative; min-height: 76px; margin: 4px 0 18px; border-radius: 12px; background: var(--v2-raise); }
+body.pb-v2 #article_speech .s-rec .stt-result::after { content: ""; position: absolute; left: 62px; bottom: -13px; border: 7px solid transparent; border-top-color: var(--v2-raise); border-left-color: var(--v2-raise); }
+body.pb-v2 #article_speech .s-rec .s-rec__robot { flex-wrap: nowrap; align-items: flex-end; gap: 16px; margin-bottom: 14px; }
+body.pb-v2 #s_robot_art { flex: none; width: 168px; }
+body.pb-v2 #s_robot_art > svg { display: block; width: 100%; height: auto; }
+body.pb-v2 #article_speech .s-rec #stt_to_tts_bt { margin-bottom: 10px; }
+body.pb-v2 #article_speech .s-rec .s-rec-sub { margin-top: auto; border-top-color: var(--v2-line-2); }
+body.pb-v2 #article_speech .s-rec .s-rec__robot + .s-rec-sub { padding-top: 14px; }
+body.pb-v2 #article_speech .s-rec #mic_bt { background: var(--v2-raise) !important; }
+body.pb-v2 #article_speech .s-rec .mic-progress { background: var(--v2-raise); }
+@media (max-width: 860px) {
+  body.pb-v2 #article_speech { grid-template-columns: minmax(0, 1fr); }
+  body.pb-v2 #article_speech .s-speak textarea#s_tts_val { min-height: 120px; font-size: 18px; }
+}
+@media (max-height: 700px) { body.pb-v2 #article_speech .s-speak textarea#s_tts_val { min-height: 120px; } }
+html[data-theme="dark"] body.pb-v2 .ld-r > b { color: #ff8a8e; } html[data-theme="dark"] body.pb-v2 .ld-g > b { color: #5fd49a; } html[data-theme="dark"] body.pb-v2 .ld-b > b { color: #8fb0ff; }
+html[data-style="dev"] #s_robot_art { display: none; }   /* 개발자 스타일에는 캐릭터가 없다(대문과 같게) */
+@media (max-width: 1299px) {
+  body.pb-v2 #s_robot_art { width: 116px; }
+  body.pb-v2 #article_speech .s-rec #stt_to_tts_bt { flex: 0 1 auto; min-width: 0; height: auto; min-height: var(--ctl-md); padding: 6px 12px; white-space: normal; }
+}
+@media (max-width: 1100px) {   /* 태블릿 가로 + 영문에서 [추가·수정] 이 카드 밖으로 잘렸다 */
+  body.pb-v2 .mhead { gap: 6px; } body.pb-v2 .mhead > .mpanel__add { gap: 4px !important; }
+  body.pb-v2 #article_motion .mpanel__add #add_frame_bt > i, body.pb-v2 #article_motion .mhead #init_bt > i { display: none; }
+}
