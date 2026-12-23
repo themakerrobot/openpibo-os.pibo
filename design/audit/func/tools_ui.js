@@ -209,6 +209,14 @@ async function pibo(browser, lang) {
     if (v === 'camera') await sleep(900);
   }
   ck(`${P}18`, has && tiles.length === 15 && !bad.length, `타일 ${tiles.length}개 눌러 결과 글자 ${bad.length ? JSON.stringify(bad) : '모두 맞음'}`);
+  const lk = await page.evaluate(() => {   // 얼굴 방향 3×3 칸(261223) — 아홉 방향 모두 그 자리 칸 하나만, 두 얼굴이면 두 줄, 0cm 는 거리 없음
+    const box = document.createElement('div'); document.body.appendChild(box); const bad = [];
+    const go = (text) => { PiboUI.seeResult(box, { title: 'x', text, rows: false, look: (k) => t('look_' + k), far: (n) => t('look_far', n) }); return box; };
+    ['TL', 'TC', 'TR', 'CL', 'CC', 'CR', 'BL', 'BC', 'BR'].forEach((k, n) => { const on = [...go('42cm/' + k).querySelectorAll('.pb-look__map i')].map((e, i) => e.className ? i : -1).filter((i) => i >= 0); if (on.join() !== String(n) || !box.textContent.includes(t('look_' + k)) || t('look_' + k) === 'look_' + k) bad.push(k); });
+    const two = go('42cm/CC | 0cm/BL'), r = { bad, one: two.querySelectorAll('.pb-look__one').length, far: two.querySelectorAll('.pb-look__say span').length, odd: go('42cm/XX').querySelectorAll('.pb-look').length }; box.remove(); return r; });
+  await page.click('#v_tiles button[data-v="face_landmark"]'); await until(() => page.$('#v_result .pb-look__map i.is-on'), 4000);
+  const lk2 = await page.$$eval('#v_result .pb-look__map i', (e) => e.map((x) => +!!x.className).join(''));
+  ck(`${P}18b`, !lk.bad.length && lk.one === 2 && lk.far === 1 && lk.odd === 0 && lk2 === '000010000', `얼굴 방향 3×3 칸 — 아홉 방향·두 얼굴·거리 0 · 실제 화면 ${lk2} ${JSON.stringify(lk)}`);
   await page.click('#v_tiles button[data-v="marker"]');
   const mlVis = await page.$eval('#marker_length', (e) => e.offsetParent !== null);
   await page.fill('#marker_length', '5'); await page.press('#marker_length', 'Enter');
@@ -419,6 +427,14 @@ async function pibrain(browser, lang) {
     if (!ok || hid !== !want) bad.push([v, await page.$eval('#vision-result', seen), hid]);
   }
   ck(`${P}4`, camOnSrv && photo === 'photo' && !bad.length, `[카메라 켜기](${camOnSrv})·[모니터 화면에 보기](${photo}) · 기능 ${vb.length}개 결과 ${bad.length ? JSON.stringify(bad) : '모두 맞음'}`);
+  const lk = await page.evaluate(() => {   // 얼굴 방향 3×3 칸(261223) — 아홉 방향 모두 그 자리 칸 하나만, 두 얼굴이면 두 줄, 0cm 는 거리 없음
+    const box = document.createElement('div'); document.body.appendChild(box); const bad = [];
+    const go = (text) => { PiboUI.seeResult(box, { title: 'x', text, rows: false, look: (k) => t('look_' + k), far: (n) => t('look_far', n) }); return box; };
+    ['TL', 'TC', 'TR', 'CL', 'CC', 'CR', 'BL', 'BC', 'BR'].forEach((k, n) => { const on = [...go('42cm/' + k).querySelectorAll('.pb-look__map i')].map((e, i) => e.className ? i : -1).filter((i) => i >= 0); if (on.join() !== String(n) || !box.textContent.includes(t('look_' + k)) || t('look_' + k) === 'look_' + k) bad.push(k); });
+    const two = go('42cm/CC | 0cm/BL'), r = { bad, one: two.querySelectorAll('.pb-look__one').length, far: two.querySelectorAll('.pb-look__say span').length, odd: go('42cm/XX').querySelectorAll('.pb-look').length }; box.remove(); return r; });
+  await page.click(`.vbtn[onclick*="'face_landmark'"]`); await until(() => page.$('#vision-result .pb-look__map i.is-on'), 4000);
+  const lk2 = await page.$$eval('#vision-result .pb-look__map i', (e) => e.map((x) => +!!x.className).join(''));
+  ck(`${P}4b`, !lk.bad.length && lk.one === 2 && lk.far === 1 && lk.odd === 0 && lk2 === '000010000', `얼굴 방향 3×3 칸 — 아홉 방향·두 얼굴·거리 0 · 실제 화면 ${lk2} ${JSON.stringify(lk)}`);
   await page.click(`.vbtn[onclick*="'marker'"]`); await page.fill('#marker-len', '3'); await page.click('button[onclick="updateMarkerLen()"]');
   const mk = await until(async () => (await page.$eval('#vision-result', seen)) === 'id:7 30.0cm', 4000);
   ck(`${P}5`, mk, '[마커 길이] 3 [적용] → 30.0cm');
