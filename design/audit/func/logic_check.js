@@ -207,7 +207,7 @@ const APPS = {
       code: codeEditor.getValue(), blocks: workspace.getAllBlocks(false).length, vis: getComputedStyle(document.getElementById('codeDiv')).display !== 'none', dirty: !!document.getElementById('codecheck').innerHTML }));
     const CT = 'div[name=codetype] button';
     // L4 예제
-    const ex = await p.evaluate(() => fetch('/examples_list').then((r) => r.json()).then((j) => j.files));
+    const ex = await p.evaluate(() => fetch('/examples_list').then((r) => r.json()).then((j) => j.files.filter((f) => !/^dev_/.test(f))));   // dev_*.py 는 개발자 스타일 + 파이썬에서만 나온다 — 여는 것은 F3(ide_ui.js)이 본다
     const wrong = [];
     for (const m of ['python', 'block']) {
       await mode(m); await sleep(300);
