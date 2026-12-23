@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""전수 조사 — 파일만 보고 하는 검사(S1~S13). 체크리스트는 리포 맨 위 AUDIT.md.
+"""전수 조사 — 파일만 보고 하는 검사(S1~S14). 체크리스트는 리포 맨 위 AUDIT.md.
 
   python3 design/audit/static_check.py ../openpibo-os.pibrain            # 두 리포
   python3 design/audit/static_check.py ../openpibo-os.pibrain --no-fetch # 원격 global 을 새로 받지 않음
@@ -505,6 +505,54 @@ def s13(repos):
   report('S13', f'구형 브라우저 문법(파일 {n}개 — Chrome 88 · Safari 14 · Firefox 78)', bad)
 
 
+# ── S14 시험용 가짜 값 = 실제 로봇이 답하는 모양 ─────────────────────────
+# 로봇은 배터리를 '15:76%' 로 답하는데 가짜 장치가 '76' 으로 답해, 도구 [기기] 배터리가 늘 비어 있는 걸 전수 조사가 못 잡았다(261223).
+# AI 결과(vision_*)는 라이브러리 소스의 사전 열쇠와, 배터리는 device.py 설명의 예시와 견준다
+def s14(repos):
+  import ast
+  bad, n = [], 0
+  func = os.path.join(HERE, 'func')
+
+  def dicts(node):
+    for d in ast.walk(node):
+      if isinstance(d, ast.Dict) and len(d.keys) > 1 and all(isinstance(k, ast.Constant) and isinstance(k.value, str) for k in d.keys):
+        yield frozenset(k.value for k in d.keys)
+
+  fakes = []   # (어디, 함수 이름, 열쇠)
+  t = ast.parse(open(os.path.join(func, 'fakeopenpibo', '_fake.py'), encoding='utf-8').read())
+  for a in t.body:
+    if isinstance(a, ast.Assign) and getattr(a.targets[0], 'id', '') == 'RET':
+      for k, v in zip(a.value.keys, a.value.values):
+        fakes += [('fakeopenpibo/_fake.py', k.value, d) for d in dicts(v)]
+  t = ast.parse(open(os.path.join(func, 'fakehw', 'behave.py'), encoding='utf-8').read())
+  for f in t.body:
+    if isinstance(f, ast.FunctionDef) and f.decorator_list and isinstance(f.decorator_list[0], ast.Call):
+      on = f.decorator_list[0].args[0].value
+      if on.startswith(('Detect.', 'Face.')):
+        fakes += [('fakehw/behave.py', on.split('.')[-1], d) for d in dicts(f)]
+  for name, repo in repos:
+    real = {}
+    for m in ('vision_detect', 'vision_face', 'vision_classify'):
+      for f in ast.walk(ast.parse(open(os.path.join(repo, 'openpibo', m + '.py'), encoding='utf-8').read())):
+        if isinstance(f, ast.FunctionDef):
+          real.setdefault(f.name, set()).update(dicts(f))
+    for where, fn, d in fakes:
+      n += 1
+      if d not in real.get(fn, set()):
+        bad.append(f'{where}: {fn} 의 가짜 {sorted(d)} ≠ {name} 실제 {[sorted(x) for x in real.get(fn, ())]}')
+    if not re.search(r"'15:\d+%'", open(os.path.join(repo, 'openpibo', 'device.py'), encoding='utf-8').read()):
+      bad.append(f'{name}/openpibo/device.py: 배터리 응답 예시(15:100%)가 없다')
+  batt = re.compile(r"""(['"]15['"]\s*:\s*f?['"]\d+(?!\d|%)['"]|\b15:\d+(?!\d|%)['"!]|battery['"]?\s*[:=]\s*['"]\d+(?!\d|%)['"])""")
+  for f in files(PIBO, 'design/*.py', 'design/*.js'):
+    if '/out/' in f:
+      continue
+    for i, l in enumerate(open(os.path.join(PIBO, f), encoding='utf-8').read().split('\n'), 1):
+      m = batt.search(l)
+      if m:
+        bad.append(f"{f}:{i}: 가짜 배터리 값에 % 가 없다 — {m.group().strip()}")
+  report('S14', f'시험용 가짜 값이 실제 로봇·라이브러리와 같은 모양(AI 결과 {n}개 · 배터리)', bad)
+
+
 # ── S11 남은 작업 표시 ────────────────────────────────────────────────────
 def s11(repos):
   info = []
@@ -519,7 +567,7 @@ def main():
   args = [a for a in sys.argv[1:] if not a.startswith('--')]
   fetch = '--no-fetch' not in sys.argv
   repos = [('pibo', PIBO)] + ([('pibrain', os.path.abspath(args[0]))] if args else [])
-  for f in (s1, s2, s3, s4, s5, s6, s7, s10, s12, s13, s9, s11):
+  for f in (s1, s2, s3, s4, s5, s6, s7, s10, s12, s13, s14, s9, s11):
     try:
       f(repos)
     except Exception as e:   # 검사 하나가 죽어도 나머지는 돈다

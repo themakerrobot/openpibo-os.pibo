@@ -270,7 +270,7 @@ def _pibo_server(s):
   tpl = open(os.path.join(PIBO, 'tools/templates/index.html'), encoding='utf-8').read()
   opts = re.findall(r'<option value="([A-Za-z_]+)" data-key="v_', tpl)
   exp = {'camera': '', 'grayscale': '', 'canny': '', 'cartoon': '', 'sketch_rgb': '', 'detail': '', 'edgePreservingFilter': '',
-         'qr': 'hello-qr(QRCODE)', 'face': 'Female, 27, happy', 'face_landmark': '42cm/center', 'object': 'cup(87%)',
+         'qr': 'hello-qr(QRCODE)', 'face': 'Female, 27, happy', 'face_landmark': '42cm/CC', 'object': 'cup(87%)',
          'hand': 'Victory(0.91)', 'pose': 'left_hand_up', 'marker': 'id:7 20.0cm', 'face_id': '?'}
   c.emit('vision_sleep', 'off')
   c.emit('marker_length', 2)
@@ -594,7 +594,7 @@ def _pibrain_server(s):
   ck(f'{B}-4', r == {'ok': True} and im is not None and im.shape[:2] == (320, 240) and L is not None and L.shape[:2] == (320, 240),
      f'카메라 켜기 → LCD 에 카메라 그림 · [모니터 화면에 보기] JPEG {None if im is None else im.shape}')
   exp = {'camera': '', 'grayscale': '', 'canny': '', 'edgePreservingFilter': '', 'cartoon': '', 'sketch_rgb': '', 'detail': '',
-         'qr': 'hello-qr(QRCODE)', 'face': 'Female, 27, happy', 'face_landmark': '42cm/center', 'object': 'cup(87%)',
+         'qr': 'hello-qr(QRCODE)', 'face': 'Female, 27, happy', 'face_landmark': '42cm/CC', 'object': 'cup(87%)',
          'hand': 'Victory(0.91)', 'pose': 'left_hand_up', 'marker': 'id:7 50.0cm', 'face_id': '?'}
   tpl = open(os.path.join(BRAIN, 'tools/templates/index.html'), encoding='utf-8').read()
   import re

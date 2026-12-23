@@ -198,7 +198,7 @@ async function pibo(browser, lang) {
   const has = await until(() => page.$eval('.v-stage', (e) => e.hasAttribute('data-has')), 6000);
   const tiles = await page.$$eval('#v_tiles button.v-tile', (b) => b.map((e) => e.dataset.v));
   const exp = { camera: '', grayscale: '', canny: '', cartoon: '', sketch_rgb: '', detail: '', edgePreservingFilter: '', qr: 'hello-qr(QRCODE)',
-    face: 'Female, 27, happy', face_landmark: '42cm/center', object: 'cup(87%)', hand: 'Victory(0.91)', pose: 'left_hand_up', marker: 'id:7 20.0cm', face_id: '?' };
+    face: 'Female, 27, happy', face_landmark: '42cm/CC', object: 'cup(87%)', hand: 'Victory(0.91)', pose: 'left_hand_up', marker: 'id:7 20.0cm', face_id: '?' };
   await page.evaluate(() => { $('#marker_length').val(2); socket.emit('marker_length', 2); });
   const bad = [];
   for (const v of tiles) {
@@ -409,7 +409,7 @@ async function pibrain(browser, lang) {
   const photo = await page.evaluate(() => devScreen);
   const vb = await page.$$eval('.vbtn', (b) => b.map((e) => (e.getAttribute('onclick').match(/'([^']+)'/) || [])[1]));
   const exp = { camera: '', grayscale: '', canny: '', edgePreservingFilter: '', cartoon: '', sketch_rgb: '', detail: '', qr: 'hello-qr(QRCODE)',
-    face: 'Female, 27, happy', face_landmark: '42cm/center', object: 'cup(87%)', hand: 'Victory(0.91)', pose: 'left_hand_up', marker: 'id:7 50.0cm', face_id: '?' };
+    face: 'Female, 27, happy', face_landmark: '42cm/CC', object: 'cup(87%)', hand: 'Victory(0.91)', pose: 'left_hand_up', marker: 'id:7 50.0cm', face_id: '?' };
   const bad = [];
   for (const v of vb) {
     await page.click(`.vbtn[onclick*="'${v}'"]`);

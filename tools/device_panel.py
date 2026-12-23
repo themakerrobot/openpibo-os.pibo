@@ -3,6 +3,7 @@
 # 센서·배터리·어댑터는 부팅 서비스가 1초·10초마다 읽어 둔 값(#40 · #15 · #14)이라 MCU 를 더 바쁘게 하지 않는다.
 # 화면(sensor) 쪽 코드: tools/static/devpanel.js
 import os
+import re
 import subprocess
 import threading
 import urllib.parse
@@ -55,10 +56,8 @@ class DevicePanel:
     """{'touch': bool, 'pir': bool, 'battery': 0~100|None, 'dc': bool}"""
     items = (_ask('#40:!').split('-') + ['', '', '', ''])[:4]      # pir-touch-dc-button
     b = _ask('#15:!')
-    try:
-      battery = max(0, min(100, int(float(b))))
-    except (TypeError, ValueError):
-      battery = None
+    m = re.match(r'\s*(\d+(?:\.\d+)?)', b)      # 기기는 '76%' 처럼 % 를 붙여 답한다(261223 — 전엔 숫자로 못 바꿔 늘 비어 있었다)
+    battery = max(0, min(100, int(float(m.group(1))))) if m else None
     return {'touch': items[1] == 'touch', 'pir': items[0] == 'person', 'battery': battery,
             'dc': _ask('#14:!').upper() == 'ON'}
 

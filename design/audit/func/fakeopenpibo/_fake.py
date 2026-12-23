@@ -69,7 +69,7 @@ class _ReqShim:
       import urllib.parse
       raw = urllib.parse.unquote(url.split('/device/')[1])
       code = raw[1:3]
-      val = {'40': 'person-touch-on-on', '15': '85', '14': 'on'}.get(code, 'ok')
+      val = {'40': 'person-touch-on-on', '15': '85%', '14': 'on'}.get(code, 'ok')
       _log('hw.device_api', {'raw': raw})
       return types.SimpleNamespace(json=lambda: f'{code}:{val}', status_code=200)
     return self._r.get(url, *a, **k)
@@ -121,19 +121,20 @@ def _wrapclass(cls, name):
 H, W = (640, 480) if PRODUCT == 'pibrain' else (480, 640)
 def _img(): return np.full((H, W, 3), 100, np.uint8)
 BOX = (100, 100, 200, 200)
+# 진짜 라이브러리가 돌려주는 모양 그대로 — 정적 검사 S14(fake_shape.py)가 견준다
 RET = {
   'detect_face': [BOX], 'landmark_face': [[120 + i, 150] for i in range(68)],
   'analyze_face': {'age': 10, 'gender': 'Male', 'emotion': 'happy', 'box': BOX},
   'mask_face': {'mask': False, 'score': 90, 'box': BOX}, 'recognize': {'name': 'Guest', 'score': 0.5, 'max': 'Guest'},
   'get_db': [[], []], 'train_face': None, 'delete_face': True, 'init_db': None, 'save_db': None, 'load_db': None,
-  'detect_mesh': [{'distance': 40, 'orientation': 'front', 'landmarks': []}],
-  'calculate_head_orientation': 'front', 'get_angle_between_lines': 0.0, 'preload': None,
+  'detect_mesh': [{'distance': 40, 'direction': 'CC', 'landmark': []}],
+  'calculate_head_orientation': 'CC', 'get_angle_between_lines': 0.0, 'preload': None,
   'detect_object': [{'name': 'person', 'score': 90, 'box': BOX}],
-  'recognize_hand_gesture': [{'name': 'Victory', 'score': 90, 'box': BOX}],
+  'recognize_hand_gesture': [{'point': [(100 + i, 100 + i) for i in range(21)], 'name': 'Victory', 'score': 0.9}],
   'detect_qr': [{'data': 'hello', 'type': 'QRCODE', 'box': BOX}], 'detect_pose': [{'keypoints': []}],
-  'analyze_pose': ['clap'], 'detect_marker': [{'id': 1, 'center': (150, 150), 'distance': 10}],
+  'analyze_pose': ['clap'], 'detect_marker': [{'id': 1, 'center': (150, 150), 'box': [(100, 100), (200, 100), (200, 200), (100, 200)], 'distance': 10.0}],
   'load_hand_gesture_model': None, 'load_object_model': None,
-  'predict': ('apple', {'apple': 0.9, 'banana': 0.1}), 'load': None, 'close': None,
+  'predict': ('apple', [0.9, 0.1]), 'load': None, 'close': None,
   'tts': '/home/pi/tts.wav', 'stt': '안녕', 'listen': '안녕', 'transcribe': '안녕', 'transcribe_file': '안녕',
   'call_llm': '안녕하세요', 'start_llm': None, 'stop_llm': None, 'set_llm_model': None,
   'search': '검색 결과', 'search_s': '검색 결과', 'connect': None, 'write': None, 'read': 'uart', 
