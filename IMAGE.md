@@ -282,7 +282,7 @@ sudo rm -f  /home/pi/.tmp* /home/pi/tmp.mp3 /home/pi/capture.jpg    # 검수 중
 # 특성화고처럼 개발자 스타일로 납품할 때만: echo dev | sudo tee /home/pi/.pibo_style && sudo chown pi:pi /home/pi/.pibo_style   (261126 — CLAUDE.md '개발자 스타일')
 sudo rm -rf /home/pi/.npm /home/pi/openpibo-files/.git               # 용량 (수십~64MB)
 sudo rm -f  /home/pi/bench_*.json /home/pi/venv_backup_*.txt /home/pi/_update   # 실측 결과·패키지 백업 목록·지난 USB 업데이트 스크립트(261222)
-sudo rm -f  /home/pi/.*_history /root/.*_history; unset HISTFILE      # 명령 기록(unset 은 끌 때 다시 적히지 않게)
+unset HISTFILE; sudo bash -c 'rm -f /home/pi/.*_history /root/.*_history'      # 명령 기록(unset 은 끌 때 다시 적히지 않게). /root 의 * 는 root 셸에서만 풀린다(261223 — 전엔 /root/.python_history 가 남았다)
 
 # 로그
 sudo journalctl --rotate && sudo journalctl --vacuum-time=1s
