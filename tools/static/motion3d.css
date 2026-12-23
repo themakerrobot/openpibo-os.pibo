@@ -145,3 +145,11 @@ body.pb-v2 #article_motion .is-tight3 > #play_frame_bt, body.pb-v2 #article_moti
 @media (max-width: 600px) {
   body.pb-v2 #article_motion > section, body.pb-v2 #article_vision > section, body.pb-v2 .dv-card { overflow-x: auto !important; }
 }
+
+/* 개발자 스타일(261223, 사용자 승인 시안) — 모터 칸은 각진 칸에 M0~M9 이름(표 머리와 같게). 글자는 그대로 두고 앞에 M 만 붙인다 */
+html[data-style="dev"] body.pb-v2 #article_motion .m3card { border-radius: 2px; background: var(--v2-canvas); border-color: var(--v2-line-2); }
+html[data-style="dev"] body.pb-v2 #article_motion .m3card[aria-current="true"] { background: var(--v2-canvas); border-color: var(--v2-accent); }
+html[data-style="dev"] body.pb-v2 #article_motion .m3card__val { border-radius: 2px; }
+html[data-style="dev"] body.pb-v2 #article_motion .m3card__top > b { width: auto; min-width: 22px; border-radius: 0; background: none; color: var(--v2-accent-ink);
+  font: 700 13px/22px ui-monospace, SFMono-Regular, Menlo, Consolas, "D2Coding", monospace; text-align: left; }
+html[data-style="dev"] body.pb-v2 #article_motion .m3card__top > b::before { content: "M"; }
