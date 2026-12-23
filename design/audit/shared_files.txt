@@ -144,3 +144,7 @@ chat/lines.py
 chat/lines_en.py
 chat/model.py
 openpibo/modules/wavebars.py
+examples/dev_inspect.py
+examples/dev_speed.py
+examples/dev_voice.py
+ide/static/v2/examples.js

@@ -355,7 +355,7 @@ head -n1 ide/static/ko2en.js                                   # PH 는 const bl
 /home/pi/.pyenv/bin/python3 -c "import openpibo; print(openpibo.__version__, openpibo.__file__)"
                                                                # 경로가 /home/pi/openpibo-os/openpibo/ 여야 한다
 ls -l system/hotspot.sh system/setup_country.sh system/booting.py tools/static/index.js
-ls /home/pi/examples/                                          # PH 는 10개, collect.json 없음
+ls /home/pi/examples/                                          # PH 는 10개, collect.json 없음(+ dev_*.py 4개)
 
 echo "===== 서비스 ====="
 systemctl is-active ide booting                                # active active
