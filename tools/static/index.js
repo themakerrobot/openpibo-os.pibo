@@ -265,6 +265,7 @@ const getVisions = (socket) => {
     vText = text || "";
     box.hidden = !!V_GROUP[v] && !vText;
     PiboUI.seeResult(box, { title: t("v_result_of", op ? op.textContent.trim() : ""), text: vText, rows: V_ROWS.includes(v),
+      look: v === "face_landmark" ? (k) => t("look_" + k) : null, far: (n) => t("look_far", n),
       empty: t("v_result_none"), hint: t(v === "object" ? "v_result_hint_obj" : v === "qr" || v === "marker" ? "v_result_hint_code" : "v_result_hint_me") });
   }
   window.refreshVisionResult = () => showVisionResult(vText);
