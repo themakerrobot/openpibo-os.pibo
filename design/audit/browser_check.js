@@ -119,7 +119,7 @@ async function b2(br) {
         // 대문 카드 이름 — 각 앱 상단바의 앱 이름과 같아야 한다(261123 — 전엔 IDE 상단바의 앱 버튼 글자와 견줬다)
         const CARD = { code: 'ide', tools: 'tools', classifier: 'classifier', llm: 'chat', cards: 'cards', play: 'kids', guide: 'docs' };
         out.cards = {};
-        document.querySelectorAll('.home-app[data-app]').forEach(a => { const k = CARD[a.getAttribute('data-app')], b = a.querySelector('b'); if (k && b) out.cards[k] = b.textContent.trim(); });
+        document.querySelectorAll('.home-app[data-app], .dh-app[data-app]').forEach(a => { const k = CARD[a.getAttribute('data-app')], b = a.querySelector('b'); if (k && b) out.cards[k] = b.textContent.trim(); });
         const appEl = brand && brand.querySelector('.pb-header__app, .pb-topbar__app');
         out.appName = appEl ? appEl.textContent.trim() : '';
         return out;

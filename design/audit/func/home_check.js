@@ -64,7 +64,7 @@ const since = () => fs.readFileSync(CALLS, 'utf8').split('--mark--').pop();
   await p.click('[data-style-pick="dev"]'); await sleep(600);
   let st = await p.evaluate(() => [document.documentElement.getAttribute('data-style'), document.cookie]);
   ck('style-dev', st[0] === 'dev' && fs.existsSync('/home/pi/.pibo_style'), st.join(' | '));
-  ck('style-dev-title', /개발 환경/.test(await p.textContent('.sheet__title h1').catch(() => '')), await p.textContent('.sheet__title h1').catch(() => ''));
+  ck('style-dev-title', /개발 환경/.test(await p.textContent('#dh_title')) && await p.isVisible('.dh') && !(await p.isVisible('.home-wrap')), await p.textContent('#dh_title'));
   await p.click('[data-style-pick="paper"]'); await sleep(600);
   st = await p.evaluate(() => document.documentElement.getAttribute('data-style'));
   ck('style-paper', st !== 'dev' && !fs.existsSync('/home/pi/.pibo_style'), st);
@@ -135,6 +135,38 @@ const since = () => fs.readFileSync(CALLS, 'utf8').split('--mark--').pop();
      (await p.getAttribute('#wf_msg', 'data-err')) !== null, await msg());
   await p.click('#wf_manual'); await p.fill('#wf_ssid', '가'.repeat(11)); await p.fill('#wf_psk', '12345678'); await p.click('#wf_go'); await sleep(200);
   ck('wifi-manual-ssid-bytes', (await p.getAttribute('#wf_msg', 'data-err')) !== null, await msg());
+  // ── [기본 | 개발자] 와 개발자 대문(261223) ─────────
+  await home();
+  const pick = () => p.$$eval('[data-mode-pick]', (l) => l.map((x) => x.getAttribute('data-mode-pick') + x.getAttribute('aria-checked')).join());
+  const dhApps = () => p.$$eval('[data-app]', (l) => l.filter((x) => x.offsetParent).map((x) => x.getAttribute('data-app')).join());
+  ck('mode-shown', (await pick()) === 'papertrue,devfalse', await pick());
+  await p.click('[data-mode-pick="dev"]'); await sleep(900);
+  ck('mode-to-dev', (await pick()) === 'paperfalse,devtrue' && fs.existsSync('/home/pi/.pibo_style') && (await dhApps()) === 'settings,guide,code,tools,classifier,llm,cards,play', `${await pick()} ${await dhApps()}`);
+  const devHome = async () => { await p.goto(BASE + '/'); await p.waitForSelector('.dh-app[data-app="code"]', { timeout: 15000 }); await sleep(700); };
+  await devHome();   // 새로 열어도 그대로
+  const dev = await p.evaluate(() => ({ sys: document.getElementById('dh_sys').textContent, bar: document.querySelector('.dh-bar').textContent, ex: [...document.querySelectorAll('[data-example]')].map((x) => x.getAttribute('data-example')), kid: !!document.querySelector('.dh svg'), scroll: document.querySelector('main').scrollHeight - document.querySelector('main').clientHeight }));
+  ck('dev-home', /version/.test(dev.sys) && /memory/.test(dev.sys) && /^pi@/.test(dev.bar) && dev.ex.join() === 'dev_speed.py,dev_inspect.py,dev_voice.py,dev_api.py' && !dev.kid && dev.scroll <= 0, JSON.stringify(dev));
+  for (const id of Object.keys(want)) {
+    await devHome(); mark(); await p.click(`[data-app="${id}"]`);
+    await p.waitForURL(want[id], { timeout: 8000 }).catch(() => {});
+    if (starts[id]) await sleep(2500);
+    ck(`dev-row-${id}`, want[id].test(p.url()) && (!starts[id] || since().includes(starts[id])), p.url());
+  }
+  await p.goto(BASE + '/tools?enable=off');
+  for (const f of ['dev_inspect.py', 'all']) {
+    await devHome(); await p.click(f === 'all' ? '#dh_ex_all' : `[data-example="${f}"]`);
+    await p.waitForURL(/\/ide/, { timeout: 8000 }).catch(() => {}); await sleep(4200);
+    const r = await p.evaluate(() => ({ path: document.getElementById('codepath').textContent, code: codeEditor.getValue(), py: document.querySelector('div[name=codetype] button[name=python]').classList.contains('checked'), cards: [...document.querySelectorAll('[data-file]')].filter((x) => x.offsetParent).length, url: location.search }));
+    ck(`dev-example-${f}`, r.py && r.url === '' && (f === 'all' ? r.cards > 4 : r.path.endsWith('/' + f) && r.code === fs.readFileSync('/home/pi/examples/' + f, 'utf8')), JSON.stringify({ ...r, code: r.code.length }));
+  }
+  await devHome(); await p.click('#dh_btns [data-app="settings"]'); await p.waitForSelector('#set_vol'); await sleep(200);
+  ck('dev-settings-synced', (await p.getAttribute('[data-style-pick="dev"]', 'aria-checked')) === 'true');
+  await p.keyboard.press('Escape');
+  const dr = await p.$$eval('#dh_recent .dh-li', (l) => l.map((x) => x.title));
+  if (dr.length) { await p.click('#dh_recent .dh-li'); await p.waitForURL(/\/ide\?open=/, { timeout: 5000 }).catch(() => {}); await sleep(3000); }
+  ck('dev-recent-opens', dr.length > 0 && (await p.evaluate(() => (document.getElementById('codepath') || {}).textContent)) === dr[0], dr[0]);
+  await devHome(); await p.click('[data-mode-pick="paper"]'); await sleep(900);
+  ck('mode-back', !fs.existsSync('/home/pi/.pibo_style') && await p.isVisible('.home-wrap') && !(await p.isVisible('.dh')) && (await dhApps()) === apps.join());
   // ── 언어 ─────────────────────────────────────────
   await home(); await p.keyboard.press('Escape');
   await p.selectOption('#language', 'en'); await sleep(500);

@@ -120,7 +120,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // 예제 갤러리
   await p.click('#more_menu summary'); await sleep(200); await p.click('#ex_menu_bt'); await sleep(1500);
   const cards = await p.$$eval('[data-file]', (l) => l.map((x) => x.getAttribute('data-file')));
-  const exFiles = fs.readdirSync('/home/pi/examples').filter((n) => /\.(json|py)$/.test(n)).sort();
+  const exFiles = fs.readdirSync('/home/pi/examples').filter((n) => /\.(json|py)$/.test(n) && !/^dev_/.test(n)).sort();   // dev_*.py 는 개발자 스타일 + 파이썬에서만
   ck('examples-gallery', JSON.stringify([...cards].sort()) === JSON.stringify(exFiles), `${cards.length} cards vs ${exFiles.length} files`);
   const pickEx = exFiles.find((n) => /^speech_tts/.test(n)) || exFiles[0];
   await p.click(`[data-file="${pickEx}"]`); await sleep(1500);
@@ -173,6 +173,28 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const t1 = Date.now(); await q.evaluate(() => document.getElementById('stop').click()); const took = await done(10000);
     ck('endless-print-stop-' + N, lag[0] < 1200 && lag[2] < 200000 && took < 4000, `가장 길게 멈춘 때 ${lag[0]}ms(4초에 ${lag[1]}번 숨 돌림) · 화면에 ${lag[2]}자 · [정지] 뒤 ${took}ms 만에 끝남`);
     await c2.close();
+  }
+  // 성인용 파이썬 예제(261223) — 개발자 스타일 + 파이썬에서만 맨 앞에, 블록 모드·기본 스타일에는 없다
+  {
+    const c3 = await b.newContext({ viewport: { width: 1366, height: 768 }, locale: 'ko-KR' }), q = await c3.newPage(); q.on('pageerror', (e) => errs.push('dev 예제: ' + e));
+    await c3.route('**/ide', async (r) => { const x = await r.fetch(); await r.fulfill({ response: x, headers: { ...x.headers(), 'set-cookie': 'pibo_style=dev; Path=/' }, body: await x.text() }); });
+    await c3.addCookies([{ name: 'pibo_style', value: 'dev', url: BASE }]);
+    await q.goto(BASE + '/ide'); await q.waitForFunction(() => window.Blockly && typeof socket !== 'undefined' && window.PiboExamples, null, { timeout: 20000 }); await sleep(2500);
+    const setM = (m) => q.evaluate((x) => { const e = document.querySelector('div[name=codetype] button[name=' + x + ']'); if (!e.classList.contains('checked')) e.click(); }, m);
+    const list = async () => { await q.evaluate(() => PiboExamples.open()); await sleep(900); return q.$$eval('[data-file]', (l) => l.map((x) => x.getAttribute('data-file'))); };
+    const want = ['dev_speed.py', 'dev_inspect.py', 'dev_voice.py', 'dev_api.py'];
+    await setM('block'); await sleep(500); const blk = await list(); await q.keyboard.press('Escape');
+    await setM('python'); await sleep(500); const py = await list();
+    ck('dev-examples-shown', JSON.stringify(py.slice(0, 4)) === JSON.stringify(want) && !blk.some((f) => /^dev_/.test(f)) && blk.length === exFiles.length, `파이썬 ${py.slice(0, 5)} · 블록 ${blk.length}개`);
+    const same = [];
+    for (const f of want) {
+      if (!(await q.$('[data-file="' + f + '"]:visible').catch(() => null))) await list();
+      await q.click('[data-file="' + f + '"]'); await sleep(900);
+      const r = await q.evaluate(() => ({ path: document.getElementById('codepath').textContent, code: codeEditor.getValue(), py: document.querySelector('div[name=codetype] button[name=python]').classList.contains('checked') }));
+      same.push(r.py && r.path === '/home/pi/code/' + f && r.code === fs.readFileSync('/home/pi/examples/' + f, 'utf8'));
+    }
+    ck('dev-examples-open', same.every(Boolean), JSON.stringify(same));
+    await c3.close();
   }
   // [모니터 화면에 보여주기] — /show 그림이 바이트 그대로 와서 실행 화면에 그려지는지(261221, 네트워크 점검)
   const jpgB64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDn6KKKAP/Z';

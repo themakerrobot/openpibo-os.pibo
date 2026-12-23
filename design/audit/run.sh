@@ -37,11 +37,12 @@ if ! curl -s -o /dev/null --max-time 2 "http://$IP:18999/"; then
 fi
 
 echo "== B: 화면 검사"
-rm -rf "$OUT"; mkdir -p "$OUT"
+mkdir -p "$OUT"; find "$OUT" -mindepth 1 -maxdepth 1 ! -name func -exec rm -rf {} +   # 같이 도는 기능 시험의 결과(func/)는 두고 비운다(261223)
 PY="$PY" node design/audit/browser_check.js "$IP" "$PIBRAIN" "$OUT" $QUICK
 b=$?
 node design/audit/dev_check.js "$IP" "$OUT" || b=1
 node design/audit/clip_check.js "$IP" || b=1
+node design/audit/home_state.js "$IP" || b=1
 
 [ -n "$started" ] && { kill "$started" 2>/dev/null; wait "$started" 2>/dev/null; }
 f=0
