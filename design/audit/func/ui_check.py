@@ -13,7 +13,7 @@ def check(repo, port):
   try:
     r = subprocess.run(['node', os.path.join(F.HERE, 'ide_nofile.js'), base, prod], capture_output=True, text=True, timeout=300)   # 파일 없이 쓰는 순서(261223)
     ls = [l for l in r.stdout.splitlines() if l[:4] in ('OK  ', 'FAIL')]
-    for l in ls: F.ck(l[5:].strip(), l[:2] == 'OK')
+    for l in ls: F.ck('-'.join(l[5:].split()), l[:2] == 'OK')   # 빈칸이 있으면 run_all.sh 가 항목으로 세지 않는다
     if not ls: F.ck(f'F-NOFILE {prod}', False, r.stderr[-300:])
     for js, args in (('home_check.js', [base, p.calls, fenv['FAKE_LOG'], prod]), ('ide_ui.js', [base, prod])):
       r = subprocess.run(['node', os.path.join(F.HERE, js)] + args, capture_output=True, text=True, timeout=900)
