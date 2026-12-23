@@ -1633,6 +1633,8 @@ v1 전용 CSS(`index.css` `fontello.css` `cobalt.css` `duotone-light.css`), [새
   - **부팅 서비스가 뜨는 동안은 LED 가 안 간다(261216 기기 — 업데이트 직후 LED 가 안 켜지다가 잠시 뒤 됨)**: `booting.py` 는 시작할 때 `boot()`(IP 를 최대 약 27초 기다림 등)를 끝낸 뒤에야 `/device` 를 받고, 끝에 `#20:0,0,0` 으로 눈을 끈다. 그동안 LED·끄기는 `dev_wait`('로봇이 아직 준비 중이라 보내지 못했어요…')로 알리고(`device_panel._send` — 전엔 조용히 실패하고 화면 눈만 바뀌었다), 인체감지 켜기(`#30:on`)는 1초마다 다시 시도한다. 시험 F-TOOLS-D6(FakeMCU `down`)
   - socket: `sensor_watch on|off`(보는 화면이 하나라도 있으면 1초마다 `sensor {touch,pir,battery,dc}`, 그동안 인체감지 `#30:on`, 마지막 화면이 끄거나 끊기면 `#30:off` — 서비스가 꺼질 때도) · `led {rgb}` · `led_off` · `oled_text {text,size,x,y}` · `oled_clear` · `oled_reset` → `dev_status {box,key,kind}`
   - 화면: `tools/static/devpanel.js`(`PiboDev`), `index.js` `handleMenu` 가 칸을 바꿀 때 `PiboDev.enter`
+- **배터리 %가 늘 비어 있었다(261223, 기기)** — MCU 는 `15:76%` 처럼 `%` 를 붙여 답하는데 `device_panel.read()` 가 `float('76%')` 로 바꾸다 실패했다(충전 중은 `14:on` 이라 따로 나왔다). 앞의 숫자만 읽게 고쳤다.
+  시험용 가짜 장치가 `76` 으로 답해 전수 조사가 통과했던 것 — **가짜 값은 실제 소스·기기 출력에서 모양을 옮길 것**(정적 검사 S14 가 배터리와 AI 결과 열쇠를 견준다)
 - 확인(컨테이너): 서버 F-TOOLS-D1~6·DAPI(FakeMCU — 1초 간격·터치·인체감지·배터리 없음·두 화면 중 하나만 끔·LED 패킷·범위 밖·잘못된 입력·OLED 그림 lcd.png) · 화면 F-TOOLS-UD1~4(한/영). **실기기 확인 필요** — 터치가 1초 간격 읽기에 잡히는지(짧게 톡 친 터치), 사진 위 눈·가슴 화면 자리, PIR 위치
 
 ## 기능 전수 조사로 고친 것 (261216, 사용자 — '전수 조사 = 모든 기능 실행')

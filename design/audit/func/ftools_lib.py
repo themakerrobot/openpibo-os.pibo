@@ -201,7 +201,7 @@ class FakeMCU:
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     import urllib.parse
     self.port = port
-    self.state = {'pir': '', 'touch': '', 'battery': '76', 'dc': 'on'}
+    self.state = {'pir': '', 'touch': '', 'battery': '76%', 'dc': 'on'}   # 기기 응답 모양 그대로('15:76%' — openpibo/device.py 설명). % 를 빼고 흉내 내서 배터리가 안 나오는 걸 못 잡았다(261223)
     self.down = False   # True 면 부팅 서비스가 켜지는 중처럼 답하지 않는다(503)
     fd, self.logf = tempfile.mkstemp(prefix=f'fakemcu_{port}_', suffix='.jsonl')
     os.close(fd)

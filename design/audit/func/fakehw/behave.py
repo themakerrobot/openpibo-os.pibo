@@ -126,7 +126,7 @@ def _(self, img, item):
 
 @on('Face.detect_mesh')
 def _(self, image):
-  return [{'distance': 42, 'direction': 'center', 'landmark': []} for _ in _faces()]
+  return [{'distance': 42, 'direction': 'CC', 'landmark': []} for _ in _faces()]
 
 @on('Face.detect_mesh_vis')
 def _(self, image, items):
