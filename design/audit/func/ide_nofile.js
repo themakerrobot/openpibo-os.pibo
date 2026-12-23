@@ -65,5 +65,8 @@ const C = '/home/pi/code/', rd = (f) => { try { return fs.readFileSync(C + f, 'u
   if (s.ask) { await p.click('#confirmOkBtn'); await sleep(500); } s = await st(p); ck('불러오면 쓴 것 그대로', s.code === 'draft = 1' && !s.start, JSON.stringify(s)); await c.close();
   ck('화면 오류 0', !errs.length, errs.join());
   for (const f of fs.readdirSync(C)) if (/^nf_/.test(f)) fs.unlinkSync(C + f);
-  await b.close(); process.exit(bad ? 1 : 0);
+  await b.close();
+  // 사용권을 놓고 끝낸다 — 쥔 채 끝나면 뒤에 도는 대문 시험이 '다른 기기에서 쓰는 중' 창에 막힌다(261223)
+  await fetch(BASE + '/lease?op=claim&cid=zzothers1&tab=zztab0001&app=code&force=1'); await fetch(BASE + '/lease?op=release&cid=zzothers1&tab=zztab0001');
+  process.exit(bad ? 1 : 0);
 })().catch((e) => { console.log('FAIL F-NOFILE', PROD, String(e).slice(0, 300)); process.exit(1); });
