@@ -43,6 +43,7 @@ b=$?
 node design/audit/dev_check.js "$IP" "$OUT" || b=1
 node design/audit/clip_check.js "$IP" || b=1
 node design/audit/home_state.js "$IP" || b=1
+node design/audit/overlap_check.js "$IP" || b=1
 
 [ -n "$started" ] && { kill "$started" 2>/dev/null; wait "$started" 2>/dev/null; }
 f=0
