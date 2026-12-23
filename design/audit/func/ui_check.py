@@ -1,4 +1,4 @@
-"""대문·코딩 화면 기능 검사(F-HOME · F-IDEUI): 실제 run_ide.py(가짜 /home/pi, 그림자 트리)에 브라우저로 붙는다.
+"""대문·코딩 화면 기능 검사(F-HOME · F-IDEUI · F-NOFILE): 실제 run_ide.py(가짜 /home/pi, 그림자 트리)에 브라우저로 붙는다.
    $PY design/audit/func/ui_check.py [../openpibo-os.pibrain]"""
 import os, sys, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,6 +11,10 @@ def check(repo, port):
   p = F.start(repo, port)
   base = f'http://{F.lan_ip()}:{port}'
   try:
+    r = subprocess.run(['node', os.path.join(F.HERE, 'ide_nofile.js'), base, prod], capture_output=True, text=True, timeout=300)   # 파일 없이 쓰는 순서(261223)
+    ls = [l for l in r.stdout.splitlines() if l[:4] in ('OK  ', 'FAIL')]
+    for l in ls: F.ck(l[5:].strip(), l[:2] == 'OK')
+    if not ls: F.ck(f'F-NOFILE {prod}', False, r.stderr[-300:])
     for js, args in (('home_check.js', [base, p.calls, fenv['FAKE_LOG'], prod]), ('ide_ui.js', [base, prod])):
       r = subprocess.run(['node', os.path.join(F.HERE, js)] + args, capture_output=True, text=True, timeout=900)
       for line in r.stdout.splitlines():
