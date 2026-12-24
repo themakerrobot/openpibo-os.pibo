@@ -685,39 +685,54 @@ def _pibrain_server(s):
   ck(f'{B}-23', r == {'ok': True} and ['pkill', 'play'] in s.bins('sudo', m), '[정지] → pkill play')
   # 마이크
   ck(f'{B}-24', get(s, '/mic_info') == {'mic': False, 'stt_ready': False}, '마이크 없는 보드 → mic False')
-  s.set(rec_speed=0.05)
-  r0 = get(s, '/record_replay')
-  m = s.mark(); r = get(s, '/record?sec=3'); time.sleep(0.3)
-  ar = s.bins('arecord', m); pl = s.bins('play', m)
-  wv = r.pop('wave', None) if isinstance(r, dict) else None
-  ck(f'{B}-25W', wave_ok(wv), f'녹음 뒤 파형 {str(wv)[:120]}')
-  r2 = get(s, '/record_replay')
-  rb = [get(s, '/record?sec=0'), get(s, '/record?sec=31')]
-  ck(f'{B}-25', r0 == {'ok': False, 'error': 'record_none'} and r == {'ok': True} and ar and ar[0][ar[0].index('-d') + 1] == '4'
-     and pl and pl[-1][-1] == '/home/pi/myaudio/mic.wav' and r2 == {'ok': True} and all(x == {'ok': False, 'error': 'audio_input_error'} for x in rb),
-     f'녹음 3초·다시 듣기·0/31초 거절 {r0} {ar[:1]}')
-  s.set(stt_text='hello pibrain')
-  r1 = get(s, '/stt_warm'); r2 = get(s, '/stt?sec=10'); r3 = get(s, '/mic_info')
-  wv = r2.pop('wave', None) if isinstance(r2, dict) else None
-  ck(f'{B}-26W', wave_ok(wv), f'받아쓰기 뒤 파형 {str(wv)[:120]}')
-  m = s.mark(); get(s, '/stt?sec=99')
-  ck(f'{B}-26', r1 == {'ok': True} and r2 == {'ok': True, 'text': 'hello pibrain'} and r3['stt_ready'] is True
-     and s.calls('SpeechToText.listen', m) == [{'timeout': 30, 'filename': '/home/pi/.tmp_stt.wav', 'end_silence': 0.8}], f'받아쓰기 {r2} · 99초 → 30')
-  s.set(listen_sec=1.2, rec_speed=0.4)
-  import concurrent.futures as cf
-  with cf.ThreadPoolExecutor(2) as ex:
-    f1 = ex.submit(get, s, '/stt?sec=5'); time.sleep(0.3); f2 = ex.submit(get, s, '/record?sec=1')
-    a, b = f1.result(), f2.result()
-  s.set(listen_sec=0.3, rec_speed=0.05)
-  ck(f'{B}-27', a['ok'] and b == {'ok': False, 'error': 'mic_busy'}, f'듣는 중 녹음 → mic_busy {b}')
-  s.set(mic_missing=True); r = get(s, '/record?sec=1'); s.set(mic_missing=False)
-  ck(f'{B}-28', r == {'ok': False, 'error': 'record_error'}, f'마이크 없음(arecord 실패) → record_error {r}')
+  r = [get(s, '/stt?sec=5'), get(s, '/record?sec=1')]
+  ck(f'{B}-24B', r == [{'ok': False, 'error': 'mic_none'}] * 2, f'마이크 없는 보드 → 듣기·녹음 거절 {r}')
 
 
 def pibrain_mic():
   s = Srv(BRAIN, 19321, env={'FAKEHW_MIC': '1'}).start()
   try:
-    ck(f'{B}-29', get(s, '/mic_info') == {'mic': True, 'stt_ready': False}, '마이크 있는 보드(소리 카드·dmic_sv) → mic True')
+    ck(f'{B}-29', get(s, '/mic_info') == {'mic': True, 'stt_ready': False}, '마이크 있는 보드(소리 카드·dmic_sv·소리 들어옴) → mic True')
+    m = s.mark(); get(s, '/mic_info')
+    ck(f'{B}-29B', not s.bins('arecord', m), '한 번 잰 뒤에는 다시 듣지 않는다')
+    s.set(rec_speed=0.05)
+    r0 = get(s, '/record_replay')
+    m = s.mark(); r = get(s, '/record?sec=3'); time.sleep(0.3)
+    ar = s.bins('arecord', m); pl = s.bins('play', m)
+    wv = r.pop('wave', None) if isinstance(r, dict) else None
+    ck(f'{B}-25W', wave_ok(wv), f'녹음 뒤 파형 {str(wv)[:120]}')
+    r2 = get(s, '/record_replay')
+    rb = [get(s, '/record?sec=0'), get(s, '/record?sec=31')]
+    ck(f'{B}-25', r0 == {'ok': False, 'error': 'record_none'} and r == {'ok': True} and ar and ar[0][ar[0].index('-d') + 1] == '4'
+       and pl and pl[-1][-1] == '/home/pi/myaudio/mic.wav' and r2 == {'ok': True} and all(x == {'ok': False, 'error': 'audio_input_error'} for x in rb),
+       f'녹음 3초·다시 듣기·0/31초 거절 {r0} {ar[:1]}')
+    s.set(stt_text='hello pibrain')
+    r1 = get(s, '/stt_warm'); r2 = get(s, '/stt?sec=10'); r3 = get(s, '/mic_info')
+    wv = r2.pop('wave', None) if isinstance(r2, dict) else None
+    ck(f'{B}-26W', wave_ok(wv), f'받아쓰기 뒤 파형 {str(wv)[:120]}')
+    m = s.mark(); get(s, '/stt?sec=99')
+    ck(f'{B}-26', r1 == {'ok': True} and r2 == {'ok': True, 'text': 'hello pibrain'} and r3['stt_ready'] is True
+       and s.calls('SpeechToText.listen', m) == [{'timeout': 30, 'filename': '/home/pi/.tmp_stt.wav', 'end_silence': 0.8}], f'받아쓰기 {r2} · 99초 → 30')
+    s.set(listen_sec=1.2, rec_speed=0.4)
+    import concurrent.futures as cf
+    with cf.ThreadPoolExecutor(2) as ex:
+      f1 = ex.submit(get, s, '/stt?sec=5'); time.sleep(0.3); f2 = ex.submit(get, s, '/record?sec=1')
+      a, b = f1.result(), f2.result()
+    s.set(listen_sec=0.3, rec_speed=0.05)
+    ck(f'{B}-27', a['ok'] and b == {'ok': False, 'error': 'mic_busy'}, f'듣는 중 녹음 → mic_busy {b}')
+    s.set(mic_missing=True); r = get(s, '/record?sec=1'); s.set(mic_missing=False)
+    ck(f'{B}-28', r == {'ok': False, 'error': 'record_error'}, f'마이크 없음(arecord 실패) → record_error {r}')
+  finally:
+    s.cleanup()
+  # 마이크 없는 보드 + 새 소리 설정: 장치는 보이지만 0 만 들어온다(261224)
+  s = Srv(BRAIN, 19322, env={'FAKEHW_MIC': '1'}).start()
+  try:
+    s.set(mic_missing=True); r = get(s, '/mic_info'); s.set(mic_missing=False, mic_silent=True)
+    ck(f'{B}-29C', r['mic'] is True, '녹음 장치를 다른 프로그램이 쓰는 중이면 없다고 단정하지 않는다')
+    r = get(s, '/record?sec=1')
+    ck(f'{B}-29D', r == {'ok': False, 'error': 'record_error'}, f'재기 전에 눌러도 전부 0 인 녹음은 오류 {r}')
+    m = s.mark(); r = [get(s, '/mic_info')['mic'], get(s, '/stt?sec=5'), get(s, '/record?sec=1')]
+    ck(f'{B}-29E', r == [False] + [{'ok': False, 'error': 'mic_none'}] * 2 and len(s.bins('arecord', m)) == 1, f'소리가 전부 0 → 마이크 없음·듣기·녹음 거절 {r}')
   finally:
     s.cleanup()
 
