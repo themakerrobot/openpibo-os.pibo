@@ -16,10 +16,10 @@ def ctl(key, default=None):
   except Exception:
     return default
 
-def write_wav(path, sec=0.2):
+def write_wav(path, sec=0.2, level=100):
   with wave.open(path, 'wb') as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
-    w.writeframes(struct.pack('<h', 100) * int(16000 * sec))
+    w.writeframes(struct.pack('<h', level) * int(16000 * sec))
 
 KILL = os.path.join(os.environ.get('FAKEHW_DIR', '/tmp'), 'play_kill')
 if name in ('sudo', 'pkill'):            # sudo pkill play → 가짜 play 들에게 멈추라고 알린다(진짜 pkill 은 안 부른다)
@@ -35,7 +35,10 @@ if name == 'arecord':
     sys.exit(1)
   d = args[args.index('-d') + 1] if '-d' in args else '1'
   time.sleep(min(float(d), 30) * float(ctl('rec_speed', 0.05)))
-  write_wav(args[-1])
+  if args[args.index('-t') + 1] == 'raw':        # 마이크가 있나 듣기 — mic_silent 면 마이크 없는 보드처럼 전부 0
+    sys.stdout.buffer.write((b'\0' * 8 if ctl('mic_silent') else struct.pack('<ii', 0, -790000000)) * 16000)
+    sys.exit(0)
+  write_wav(args[-1], level=0 if ctl('mic_silent') else 100)
   sys.exit(0)
 if name == 'sox':
   if '-n' in args:                       # 채널 RMS 재기
