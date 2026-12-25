@@ -1,6 +1,7 @@
 # 두 리포(파이보·PiBrain)에서 글자까지 같아야 하는 파일 — design/audit/static_check.py S5 가 본다
 # 일부러 갈라야 하면 그 줄을 지우고 AUDIT.md '예외' 에 이유를 적을 것. 새로 같은 파일을 만들면 여기 넣을 것
 LICENSE
+TRADEMARKS.md
 cards/blocks.py
 cards/content.json
 cards/run_cards.py
