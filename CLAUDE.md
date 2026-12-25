@@ -140,6 +140,7 @@ git tag -d <태그> ...           # 로컬 삭제
 이유가 없어졌다. **이미 나간 태그(`261027v5` 까지)는 AGPL 그대로**이고 `261027v6` 부터 Apache-2.0 이다.
 
 - `LICENSE` — Apache License 2.0 원문(apache.org `LICENSE-2.0.txt`, sha256 `cfc7749b…23d30`). 고치지 말 것
+- `TRADEMARKS.md` — **캐릭터·로고·제품명은 Apache-2.0 에서 뺀다(261225, 사용자).** 코드는 그대로 Apache. 두 리포 같은 파일. 브랜드 그림 파일을 더하거나 옮기면 끝의 표도 고칠 것. 이미 나간 버전에는 적용되지 않는다
 - `THIRD_PARTY_NOTICES.md` — 리포 안 남의 코드(Blockly·CodeMirror·jQuery·Font Awesome·TF.js·MediaPipe 등)와
   `/home/pi/.model` 모델의 라이선스 표. **vendor 파일·모델을 넣거나 바꾸면 여기도 고칠 것.** 넣을 수 있는 건 Apache-2.0 · MIT · BSD · OFL 같은
   허용형뿐이다. **GPL·AGPL 코드를 넣으면 리포 전체를 다시 GPL 로 내야 한다** — 넣지 말 것. 비상업·연구 전용 라이선스도 안 된다

@@ -25,3 +25,5 @@
 ## 라이선스
 
 [Apache-2.0](LICENSE). 포함된 다른 소프트웨어·모델의 라이선스는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다.
+
+캐릭터, 로고, 제품명은 Apache-2.0에서 제외되며 쓰려면 서큘러스의 허락이 필요합니다. 자세한 내용은 [TRADEMARKS.md](TRADEMARKS.md)에 있습니다.
